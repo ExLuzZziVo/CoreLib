@@ -35,6 +35,15 @@ namespace CoreLib.ASP.Helpers.IdentityHelpers
             return new IdentityError { Code = nameof(InvalidToken), Description = "Недействительный токен" };
         }
 
+        public override IdentityError RecoveryCodeRedemptionFailed()
+        {
+            return new IdentityError
+            {
+                Code = nameof(RecoveryCodeRedemptionFailed),
+                Description = "Не удалось использовать код восстановления"
+            };
+        }
+
         public override IdentityError LoginAlreadyAssociated()
         {
             return new IdentityError
@@ -109,6 +118,15 @@ namespace CoreLib.ASP.Helpers.IdentityHelpers
             return new IdentityError
             {
                 Code = nameof(PasswordTooShort), Description = $"Пароль должен быть длиной не менее {length} символов"
+            };
+        }
+
+        public override IdentityError PasswordRequiresUniqueChars(int uniqueChars)
+        {
+            return new IdentityError
+            {
+                Code = nameof(PasswordRequiresUniqueChars),
+                Description = "Пароль должен содержать не менее {0} различных символов"
             };
         }
 

@@ -26,28 +26,35 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
         /// <param name="years">Years count</param>
         /// <param name="months">Months count. Default value: 0</param>
         /// <param name="days">Days count. Default value: 0</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="years"/> is less than 0, or <paramref name="months"/> is less than 0, or <paramref name="days"/> is less than 0</exception>
         public DateValidationAttribute(ComparisonType comparisonType, int years, int months = 0, int days = 0) :
             base(
                 GetDefaultErrorMessage(comparisonType, true))
         {
             if (years < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(years));
+                throw new ArgumentOutOfRangeException(nameof(years), string.Format(
+                    ValidationStrings.ValueGreaterThanOrEqualError,
+                    nameof(years), 0));
             }
 
             if (months < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(months));
+                throw new ArgumentOutOfRangeException(nameof(months), string.Format(
+                    ValidationStrings.ValueGreaterThanOrEqualError,
+                    nameof(months), 0));
             }
 
             if (days < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(days));
+                throw new ArgumentOutOfRangeException(nameof(days), string.Format(
+                    ValidationStrings.ValueGreaterThanOrEqualError,
+                    nameof(days), 0));
             }
 
             DateToCompare = DateTime.Today.AddYears(-years).AddMonths(-months).AddDays(-days);
 
-            if (comparisonType == ComparisonType.Equal || comparisonType == ComparisonType.NotEqual)
+            if (comparisonType is ComparisonType.Equal or ComparisonType.NotEqual)
             {
                 ComparisonType = comparisonType;
             }
@@ -64,22 +71,31 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
         /// <param name="month">Month. Must be between 1 and 12</param>
         /// <param name="day">Day. Must be between 1 and 31</param>
         /// <param name="comparisonType">Comparison type</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="year"/> is less than 1, or <paramref name="month"/> is not in the range 1-12, or <paramref name="day"/> is less than 1 or greater than number of days in <paramref name="month"/></exception>
         public DateValidationAttribute(int year, int month, int day, ComparisonType comparisonType) : base(
             GetDefaultErrorMessage(comparisonType))
         {
             if (year < 1)
             {
-                throw new ArgumentOutOfRangeException(nameof(year));
+                throw new ArgumentOutOfRangeException(nameof(year), string.Format(
+                    ValidationStrings.ValueGreaterThanError,
+                    nameof(year), 0));
             }
 
             if (!month.IsInRange(1, 12))
             {
-                throw new ArgumentOutOfRangeException(nameof(year));
+                throw new ArgumentOutOfRangeException(nameof(month), string.Format(
+                    ValidationStrings.DigitRangeValuesError,
+                    nameof(month), 1, 12));
             }
 
-            if (!day.IsInRange(1, 31))
+            var maxDaysInMonth = DateTime.DaysInMonth(year, month);
+
+            if (!day.IsInRange(1, maxDaysInMonth))
             {
-                throw new ArgumentOutOfRangeException(nameof(day));
+                throw new ArgumentOutOfRangeException(nameof(day), string.Format(
+                    ValidationStrings.DigitRangeValuesError,
+                    nameof(day), 1, maxDaysInMonth));
             }
 
             DateToCompare = new DateTime(year, month, day);
@@ -91,6 +107,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
         /// </summary>
         /// <param name="dateString">Date to compare</param>
         /// <param name="comparisonType">Comparison type</param>
+        /// <exception cref="FormatException">The format of <paramref name="dateString"/> is invalid</exception>
         public DateValidationAttribute(string dateString, ComparisonType comparisonType) :
             base(GetDefaultErrorMessage(comparisonType))
         {
@@ -100,7 +117,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
             }
             else
             {
-                throw new ArgumentException($"The '{nameof(dateString)}' has wrong format", nameof(dateString));
+                throw new FormatException($"The '{nameof(dateString)}' has wrong format");
             }
 
             ComparisonType = comparisonType;
@@ -157,20 +174,20 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
         {
             return comparisonType switch
             {
-                ComparisonType.Equal => ValidationStrings.ResourceManager.GetString("ValueEqualError"),
-                ComparisonType.NotEqual => ValidationStrings.ResourceManager.GetString("ValueNotEqualError"),
+                ComparisonType.Equal => ValidationStrings.ValueEqualError,
+                ComparisonType.NotEqual => ValidationStrings.ValueNotEqualError,
                 ComparisonType.Less => isAge
-                    ? ValidationStrings.ResourceManager.GetString("ValueGreaterThanError")
-                    : ValidationStrings.ResourceManager.GetString("ValueSmallerThanError"),
+                    ? ValidationStrings.ValueGreaterThanError
+                    : ValidationStrings.ValueSmallerThanError,
                 ComparisonType.LessOrEqual => isAge
-                    ? ValidationStrings.ResourceManager.GetString("ValueGreaterThanOrEqualError")
-                    : ValidationStrings.ResourceManager.GetString("ValueSmallerThanOrEqualError"),
+                    ? ValidationStrings.ValueGreaterThanOrEqualError
+                    : ValidationStrings.ValueSmallerThanOrEqualError,
                 ComparisonType.Greater => isAge
-                    ? ValidationStrings.ResourceManager.GetString("ValueSmallerThanError")
-                    : ValidationStrings.ResourceManager.GetString("ValueGreaterThanError"),
+                    ? ValidationStrings.ValueSmallerThanError
+                    : ValidationStrings.ValueGreaterThanError,
                 ComparisonType.GreaterOrEqual => isAge
-                    ? ValidationStrings.ResourceManager.GetString("ValueSmallerThanOrEqualError")
-                    : ValidationStrings.ResourceManager.GetString("ValueGreaterThanOrEqualError"),
+                    ? ValidationStrings.ValueSmallerThanOrEqualError
+                    : ValidationStrings.ValueGreaterThanOrEqualError,
                 _ => throw new ArgumentNullException(nameof(comparisonType))
             };
         }
@@ -207,7 +224,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
                     ? ValidationResult.Success
                     : new ValidationResult(FormatErrorMessage(validationContext.DisplayName));
             }
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
             else if (value is DateOnly dateOnly)
             {
                 return CompareToAttribute.CompareValues(dateOnly,

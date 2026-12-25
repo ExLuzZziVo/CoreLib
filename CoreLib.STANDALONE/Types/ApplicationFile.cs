@@ -48,6 +48,21 @@ namespace CoreLib.STANDALONE.Types
         protected void Init(string directoryToStore, string fileName, CryptoService cryptoService,
             bool isBackupEnabled = false)
         {
+            if (directoryToStore.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(directoryToStore));
+            }
+
+            if (fileName.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(fileName));
+            }
+
+            if (cryptoService == null)
+            {
+                throw new ArgumentNullException(nameof(cryptoService));
+            }
+
             _directoryToStore = directoryToStore;
             _fileName = fileName;
             _filePath = Path.Combine(_directoryToStore, _fileName);
@@ -69,40 +84,45 @@ namespace CoreLib.STANDALONE.Types
                     Directory.CreateDirectory(_directoryToStore);
                 }
 
-                if (_isBackupEnabled && File.Exists(_filePath))
+                var tempFilePath = _filePath + ".tmp";
+
+                try
                 {
-                    if (!Directory.Exists(_backupFolder))
+                    using (var fs = new FileStream(tempFilePath, FileMode.Create))
                     {
-                        Directory.CreateDirectory(_backupFolder);
+                        using (var sw = new StreamWriter(fs))
+                        {
+                            sw.Write(_cryptoService.EncryptString(JsonSerializer.Serialize(this, GetType())));
+                        }
                     }
 
-                    var backupStamp = DateTime.Now;
-
-                    var backUpPath =
-                        Path.Combine(_backupFolder,
-                            $"{_fileName}_{backupStamp.Day}-{backupStamp.Month}-{backupStamp.Year}-{backupStamp.Hour}-{backupStamp.Minute}-{backupStamp.Second}.bck");
-
-                    if (File.Exists(backUpPath))
+                    if (_isBackupEnabled && File.Exists(_filePath))
                     {
-                        File.Delete(backUpPath);
+                        if (!Directory.Exists(_backupFolder))
+                        {
+                            Directory.CreateDirectory(_backupFolder);
+                        }
+
+                        var backupStamp = DateTime.Now;
+
+                        var backUpPath =
+                            Path.Combine(_backupFolder,
+                                $"{_fileName}_{backupStamp.Day}-{backupStamp.Month}-{backupStamp.Year}-{backupStamp.Hour}-{backupStamp.Minute}-{backupStamp.Second}.bck");
+
+                        File.Copy(_filePath, backUpPath, true);
                     }
 
-                    File.Move(_filePath, backUpPath);
-                }
-                else if (!_isBackupEnabled && File.Exists(_filePath))
-                {
-                    File.Delete(_filePath);
-                }
+                    File.Copy(tempFilePath, _filePath, true);
 
-                using (var fs = new FileStream(_filePath, FileMode.CreateNew))
+                    OnSaveFinished();
+                }
+                finally
                 {
-                    using (var sw = new StreamWriter(fs))
+                    if (File.Exists(tempFilePath))
                     {
-                        sw.Write(_cryptoService.EncryptString(JsonSerializer.Serialize(this, GetType())));
+                        File.Delete(tempFilePath);
                     }
                 }
-
-                OnSaveFinished();
             });
         }
 
@@ -121,6 +141,16 @@ namespace CoreLib.STANDALONE.Types
         protected internal static Task ClearBackupsAsync(string applicationFolder, string fileName,
             DateTime? clearBeforeDate = null)
         {
+            if (applicationFolder.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(applicationFolder));
+            }
+
+            if (fileName.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(fileName));
+            }
+
             return Task.Run(() =>
             {
                 var backupFolder = Path.Combine(applicationFolder, "Backup");
@@ -149,6 +179,21 @@ namespace CoreLib.STANDALONE.Types
         protected internal static Task<T> LoadAsync<T>(string applicationFolder, string fileName,
             CryptoService cryptoService, bool isBackupEnabled = false) where T : ApplicationFile
         {
+            if (applicationFolder.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(applicationFolder));
+            }
+
+            if (fileName.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(fileName));
+            }
+
+            if (cryptoService == null)
+            {
+                throw new ArgumentNullException(nameof(cryptoService));
+            }
+
             return Task.Run(() =>
             {
                 var filePath = Path.Combine(applicationFolder, fileName);
@@ -167,7 +212,8 @@ namespace CoreLib.STANDALONE.Types
 
                                 if (jsonString.IsNullOrEmptyOrWhiteSpace())
                                 {
-                                    throw new ArgumentNullException(nameof(jsonString));
+                                    throw new InvalidOperationException(
+                                        "Application file is empty or could not be decrypted.");
                                 }
 
                                 applicationFile = JsonSerializer.Deserialize<T>(jsonString);
@@ -197,7 +243,8 @@ namespace CoreLib.STANDALONE.Types
 
                                         if (jsonString.IsNullOrEmptyOrWhiteSpace())
                                         {
-                                            throw new ArgumentNullException(nameof(jsonString));
+                                            throw new InvalidOperationException(
+                                                "Application file is empty or could not be decrypted.");
                                         }
 
                                         applicationFile = JsonSerializer

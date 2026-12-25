@@ -5,6 +5,8 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using CoreLib.CORE.Helpers.ObjectHelpers;
+using CoreLib.CORE.Resources;
 
 #endregion
 
@@ -125,9 +127,11 @@ namespace CoreLib.STANDALONE.Types.ObservableDictionary
                 throw new ArgumentNullException(nameof(array));
             }
 
-            if (arrayIndex < 0 || arrayIndex > array.Length || array.Length - arrayIndex < _internalDictionary.Count)
+            if (!arrayIndex.IsInRange(0, array.Length - _internalDictionary.Count))
             {
-                throw new ArgumentOutOfRangeException(nameof(arrayIndex));
+                throw new ArgumentOutOfRangeException(nameof(arrayIndex), string.Format(
+                    ValidationStrings.DigitRangeValuesError,
+                    nameof(arrayIndex), 0, array.Length - _internalDictionary.Count));
             }
 
             foreach (var entry in _internalDictionary)

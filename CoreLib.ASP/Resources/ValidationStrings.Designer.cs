@@ -96,6 +96,15 @@ namespace CoreLib.ASP.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The upload path is invalid.
+        /// </summary>
+        public static string UploadFilePathError {
+            get {
+                return ResourceManager.GetString("UploadFilePathError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The size of the uploaded file must not exceed {0}.
         /// </summary>
         public static string UploadFileSizeError {

@@ -42,7 +42,7 @@ namespace CoreLib.CORE.Helpers.Converters
 
             if (!IPAddress.TryParse(str, out var ipAddress))
             {
-                return null;
+                throw new JsonException("The string is invalid ip address.");
             }
 
             return ipAddress;

@@ -1,7 +1,7 @@
 namespace CoreLib.ASP.Types
 {
     /// <summary>
-    /// Yandex SnartCaptcha response
+    /// Yandex SmartCaptcha response
     /// </summary>
     public class YandexSmartCaptchaResponse
     {

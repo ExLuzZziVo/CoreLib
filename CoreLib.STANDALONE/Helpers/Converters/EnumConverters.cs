@@ -1,6 +1,7 @@
 #region
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -17,7 +18,7 @@ namespace CoreLib.STANDALONE.Helpers.Converters
     /// </summary>
     public abstract class EnumToDescriptionConverter : ConverterBase
     {
-        private static readonly Dictionary<Enum, string> Cache = new Dictionary<Enum, string>();
+        private static readonly ConcurrentDictionary<Enum, string> Cache = new ConcurrentDictionary<Enum, string>();
         private readonly bool _isCacheEnabled;
 
         /// <summary>
@@ -47,7 +48,7 @@ namespace CoreLib.STANDALONE.Helpers.Converters
                 else
                 {
                     val = en.GetDescription();
-                    Cache.Add(en, val);
+                    Cache.GetOrAdd(en, val);
 
                     return val;
                 }

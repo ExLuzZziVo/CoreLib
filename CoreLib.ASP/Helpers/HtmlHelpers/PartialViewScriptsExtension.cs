@@ -31,8 +31,11 @@ namespace CoreLib.ASP.Helpers.HtmlHelpers
         /// </summary>
         /// <param name="html">Html helper</param>
         /// <returns><see cref="HtmlString"/> with <see cref="PartialViewScriptsSection"/> content</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="html"/> is null</exception>
         public static HtmlString RenderPartialViewScriptsSection(this IHtmlHelper html)
         {
+            ArgumentNullException.ThrowIfNull(html);
+
             var resultHtml = string.Join(Environment.NewLine, GetPartialViewScriptsList(html.ViewContext.HttpContext));
 
             html.ViewContext.HttpContext.Items.Remove(PartialViewScriptsKey);

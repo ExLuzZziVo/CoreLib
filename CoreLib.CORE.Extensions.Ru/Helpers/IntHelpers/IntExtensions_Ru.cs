@@ -168,139 +168,144 @@ namespace CoreLib.CORE.Helpers.IntHelpers
                         }
                     }
 
-                    switch (arrayInt[i] % 10)
+                    if ((arrayInt[i] % 100) / 10 != 1)
                     {
-                        case 1:
+                        switch (arrayInt[i] % 10)
                         {
-                            if (i == 2)
+                            case 1:
                             {
-                                result += " одна";
+                                if (i == 2)
+                                {
+                                    result += " одна";
+                                }
+                                else
+                                {
+                                    result += " один";
+                                }
+
+                                break;
                             }
-                            else
+                            case 2:
                             {
-                                result += " один";
-                            }
+                                if (i == 2)
+                                {
+                                    result += " две";
+                                }
+                                else
+                                {
+                                    result += " два";
+                                }
 
-                            break;
-                        }
-                        case 2:
-                        {
-                            if (i == 2)
+                                break;
+                            }
+                            case 3:
                             {
-                                result += " две";
+                                result += " три";
+
+                                break;
                             }
-                            else
+                            case 4:
                             {
-                                result += " два";
+                                result += " четыре";
+
+                                break;
                             }
+                            case 5:
+                            {
+                                result += " пять";
 
-                            break;
-                        }
-                        case 3:
-                        {
-                            result += " три";
+                                break;
+                            }
+                            case 6:
+                            {
+                                result += " шесть";
 
-                            break;
-                        }
-                        case 4:
-                        {
-                            result += " четыре";
+                                break;
+                            }
+                            case 7:
+                            {
+                                result += " семь";
 
-                            break;
-                        }
-                        case 5:
-                        {
-                            result += " пять";
+                                break;
+                            }
+                            case 8:
+                            {
+                                result += " восемь";
 
-                            break;
-                        }
-                        case 6:
-                        {
-                            result += " шесть";
+                                break;
+                            }
+                            case 9:
+                            {
+                                result += " девять";
 
-                            break;
-                        }
-                        case 7:
-                        {
-                            result += " семь";
-
-                            break;
-                        }
-                        case 8:
-                        {
-                            result += " восемь";
-
-                            break;
-                        }
-                        case 9:
-                        {
-                            result += " девять";
-
-                            break;
+                                break;
+                            }
                         }
                     }
-
-                    switch (arrayInt[i] % 100)
+                    else
                     {
-                        case 10:
+                        switch (arrayInt[i] % 100)
                         {
-                            result += " десять";
+                            case 10:
+                            {
+                                result += " десять";
 
-                            break;
-                        }
-                        case 11:
-                        {
-                            result += " одиннадцать";
+                                break;
+                            }
+                            case 11:
+                            {
+                                result += " одиннадцать";
 
-                            break;
-                        }
-                        case 12:
-                        {
-                            result += " двенадцать";
+                                break;
+                            }
+                            case 12:
+                            {
+                                result += " двенадцать";
 
-                            break;
-                        }
-                        case 13:
-                        {
-                            result += " тринадцать";
+                                break;
+                            }
+                            case 13:
+                            {
+                                result += " тринадцать";
 
-                            break;
-                        }
-                        case 14:
-                        {
-                            result += " четырнадцать";
+                                break;
+                            }
+                            case 14:
+                            {
+                                result += " четырнадцать";
 
-                            break;
-                        }
-                        case 15:
-                        {
-                            result += " пятнадцать";
+                                break;
+                            }
+                            case 15:
+                            {
+                                result += " пятнадцать";
 
-                            break;
-                        }
-                        case 16:
-                        {
-                            result += " шестнадцать";
+                                break;
+                            }
+                            case 16:
+                            {
+                                result += " шестнадцать";
 
-                            break;
-                        }
-                        case 17:
-                        {
-                            result += " семнадцать";
+                                break;
+                            }
+                            case 17:
+                            {
+                                result += " семнадцать";
 
-                            break;
-                        }
-                        case 18:
-                        {
-                            result += " восемнадцать";
+                                break;
+                            }
+                            case 18:
+                            {
+                                result += " восемнадцать";
 
-                            break;
-                        }
-                        case 19:
-                        {
-                            result += " девятнадцать";
+                                break;
+                            }
+                            case 19:
+                            {
+                                result += " девятнадцать";
 
-                            break;
+                                break;
+                            }
                         }
                     }
                 }

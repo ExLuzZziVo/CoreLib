@@ -1,10 +1,9 @@
 ﻿#region
 
 using System;
-using System.IO;
 using System.Security.Cryptography;
 using System.Text;
-using CoreLib.CORE.Helpers.StringHelpers;
+using CoreLib.CORE.Resources;
 
 #endregion
 
@@ -16,78 +15,37 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz012345679-=!@#$%^&*()_+,.?";
 
         /// <summary>
-        /// Generates password using <see cref="Guid"/>
-        /// </summary>
-        /// <param name="length">Requested password length. Default value is 8</param>
-        /// <returns>Generated <see cref="Guid"/> substring size of <paramref name="length"/></returns>
-        public static string GenerateRandomPasswordUsingGuid(int length = 8)
-        {
-            if (length <= 0)
-            {
-                return string.Empty;
-            }
-
-            var generatedString = Guid.NewGuid().ToString("D").ToRandomCase();
-
-            return generatedString.Substring(0, length > generatedString.Length ? generatedString.Length : length);
-        }
-
-        /// <summary>
-        /// Generates password using <see cref="Path.GetRandomFileName()"/> with random char case
-        /// </summary>
-        /// <returns>Generated <see cref="Path.GetRandomFileName()"/> with random char case</returns>
-        public static string GenerateRandomPasswordUsingFileName()
-        {
-            return Path.GetRandomFileName().Remove('.').ToRandomCase();
-        }
-
-        /// <summary>
-        /// Generates password using <see cref="Random"/> and provided chars
+        /// Generates password using provided chars with specified length
         /// </summary>
         /// <param name="passwordChars">Chars used to generate password</param>
         /// <param name="length">Requested password length. Default value is 8</param>
         /// <returns>Generated password</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="passwordChars"/> is null</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="passwordChars"/> contains less than 2 elements</exception>
         public static string GenerateRandomPassword(this string passwordChars, int length = 8)
         {
-            if (length <= 0)
+            if (passwordChars == null)
+            {
+                throw new ArgumentNullException(nameof(passwordChars));
+            }
+
+            if (passwordChars.Length < 2)
+            {
+                throw new ArgumentOutOfRangeException(nameof(length),
+                    string.Format(
+                        ValidationStrings.CollectionMinLengthError,
+                        nameof(passwordChars),
+                        2));
+            }
+
+            if (length < 1)
             {
                 return string.Empty;
             }
 
-            var randomString = new StringBuilder();
-            var random = new Random();
-
-            for (var i = 0; i < length; i++)
-            {
-                randomString.Append(passwordChars[random.Next(passwordChars.Length)]);
-            }
-
-            return randomString.ToString();
-        }
-
-        /// <summary>
-        /// Generates password using <see cref="Random"/> and <see cref="PasswordChars"/>
-        /// </summary>
-        /// <param name="length">Requested password length. Default value is 8</param>
-        /// <returns>Generated password</returns>
-        public static string GenerateRandomPassword(int length = 8)
-        {
-            return PasswordChars.GenerateRandomPassword(length);
-        }
-
-        /// <summary>
-        /// Generates strong password using <see cref="RNGCryptoServiceProvider"/> and provided chars
-        /// </summary>
-        /// <param name="passwordChars">Chars used to generate password</param>
-        /// <param name="length">Requested password length. Default value is 8</param>
-        /// <returns>Generated password</returns>
-        public static string GenerateStrongRandomPassword(this string passwordChars, int length = 8)
-        {
-            if (length <= 0)
-            {
-                return string.Empty;
-            }
-
+#if NET8_0_OR_GREATER
+            return RandomNumberGenerator.GetString(passwordChars, length);
+#else
             var data = new byte[length];
 
             using (var crypto = RandomNumberGenerator.Create())
@@ -103,16 +61,17 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
             }
 
             return result.ToString();
+#endif
         }
 
         /// <summary>
-        /// Generates strong password using <see cref="RNGCryptoServiceProvider"/> and <see cref="PasswordChars"/>
+        /// Generates password using <see cref="PasswordChars"/> with specified length
         /// </summary>
         /// <param name="length">Requested password length. Default value is 8</param>
         /// <returns>Generated password</returns>
-        public static string GenerateStrongRandomPassword(int length = 8)
+        public static string GenerateRandomPassword(int length = 8)
         {
-            return PasswordChars.GenerateStrongRandomPassword(length);
+            return PasswordChars.GenerateRandomPassword(length);
         }
     }
 }

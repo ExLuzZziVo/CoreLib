@@ -20,6 +20,11 @@ namespace CoreLib.CORE.Helpers.Converters
         {
             var elements = JsonSerializer.Deserialize<List<List<T>>>(ref reader, options);
 
+            if (elements == null)
+            {
+                throw new JsonException("The object is invalid two-dimensional array.");
+            }
+
             var firstDimension = elements.Count;
             var secondDimension = elements.Select(row => row.Count).FirstOrDefault();
 
@@ -28,7 +33,7 @@ namespace CoreLib.CORE.Helpers.Converters
                 throw new JsonException("The object is invalid two-dimensional array.");
             }
 
-            var result = new T[firstDimension, firstDimension];
+            var result = new T[firstDimension, secondDimension];
 
             for (var i = 0; i < firstDimension; i++)
             {

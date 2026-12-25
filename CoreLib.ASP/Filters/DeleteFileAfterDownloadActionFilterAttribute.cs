@@ -1,6 +1,7 @@
 ﻿#region
 
 using System.IO;
+using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -13,11 +14,14 @@ namespace CoreLib.ASP.Filters
     /// </summary>
     public class DeleteFileAfterDownloadActionFilterAttribute : ActionFilterAttribute
     {
-        public override async void OnResultExecuted(ResultExecutedContext context)
+        public override async Task OnResultExecutionAsync(ResultExecutingContext context,
+            ResultExecutionDelegate next)
         {
-            if (context.Result is PhysicalFileResult filePathResult)
+            var executedContext = await next();
+
+            if (executedContext.Result is PhysicalFileResult filePathResult)
             {
-                await context.HttpContext.Response.Body.FlushAsync();
+                await executedContext.HttpContext.Response.Body.FlushAsync();
                 File.Delete(filePathResult.FileName);
             }
         }

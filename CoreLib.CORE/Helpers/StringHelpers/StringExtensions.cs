@@ -125,12 +125,13 @@ namespace CoreLib.CORE.Helpers.StringHelpers
             }
 
             source = source.TrimWholeString();
-            var sb = new StringBuilder(source.ToLower());
+
+            var sb = new StringBuilder(source.ToLowerInvariant());
             var symbols = new[] { ' ', '-' };
 
             if (sb.Length > 0 && char.IsLetter(sb[0]))
             {
-                sb[0] = char.ToUpper(sb[0]);
+                sb[0] = char.ToUpperInvariant(sb[0]);
             }
 
             for (var i = 1; i < sb.Length; i++)
@@ -139,7 +140,7 @@ namespace CoreLib.CORE.Helpers.StringHelpers
 
                 if (symbols.Contains(sb[i - 1]) && char.IsLetter(ch))
                 {
-                    sb[i] = char.ToUpper(ch);
+                    sb[i] = char.ToUpperInvariant(ch);
                 }
             }
 
@@ -184,12 +185,12 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <returns>A substring that represents the specified number of characters from the start of the input string</returns>
         public static string TakeSubstring(this string str, int count)
         {
-            if (str.IsNullOrEmptyOrWhiteSpace())
+            if (string.IsNullOrEmpty(str))
             {
                 return string.Empty;
             }
 
-            return new string(str.Take(count).ToArray());
+            return str.Substring(0, Math.Min(str.Length, count));
         }
 
         /// <summary>
@@ -200,14 +201,14 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <returns>A substring that starts at the first occurrence of the specified substring in the provided string</returns>
         public static string GetSubstringStartsWith(this string str, string startsWith)
         {
-            if (str.IsNullOrEmptyOrWhiteSpace())
+            if (string.IsNullOrEmpty(str))
             {
                 return string.Empty;
             }
 
             var i = str.IndexOf(startsWith, StringComparison.Ordinal);
 
-            return str.Substring(i, str.Length - i);
+            return i < 0 ? string.Empty : str.Substring(i, str.Length - i);
         }
 
         /// <summary>
@@ -264,11 +265,16 @@ namespace CoreLib.CORE.Helpers.StringHelpers
                 return string.Empty;
             }
 
-            var random = new Random();
+            var random =
+#if NET6_0_OR_GREATER
+                Random.Shared;
+#else
+                new Random();
+#endif
 
             return new string(str.Select(x =>
                 random.Next() % 2 == 0
-                    ? char.IsUpper(x) ? x.ToString().ToLower()[0] : x.ToString().ToUpper()[0]
+                    ? char.IsUpper(x) ? x.ToString().ToLowerInvariant()[0] : x.ToString().ToUpperInvariant()[0]
                     : x).ToArray());
         }
 
@@ -280,9 +286,15 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <returns>The string that remains after the first instances of the <paramref name="ch"/> character are removed from the beginning and end of the specified string</returns>
         public static string TrimOnce(this string str, char ch)
         {
+            if (string.IsNullOrEmpty(str))
+            {
+                return str;
+            }
+
             var resultStr = str.Substring(str[0] == ch ? 1 : 0);
 
-            if (str[str.Length - 1] == ch)
+            if (resultStr.Length > 0 &&
+                str[str.Length - 1] == ch)
             {
                 resultStr = resultStr.Substring(0, resultStr.Length - 1);
             }
@@ -308,8 +320,20 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <param name="comparisonType">String comparison type</param>
         /// <param name="values">Values to check</param>
         /// <returns>True if the provided string starts with at least one of the values parameters</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="values"/> is null</exception>
         public static bool StartsWithAny(this string str, StringComparison comparisonType, params string[] values)
         {
+            if (values == null)
+            {
+                throw new ArgumentNullException(nameof(values));
+            }
+
+            if (string.IsNullOrEmpty(str) ||
+                values.Length < 1)
+            {
+                return false;
+            }
+
             return values.Any(s => str.StartsWith(s, comparisonType));
         }
 
@@ -331,9 +355,55 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <param name="comparisonType">String comparison type</param>
         /// <param name="values">Values to check</param>
         /// <returns>True if at least one of the values parameters matches the end of the provided string</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="values"/> is null</exception>
         public static bool EndsWithAny(this string str, StringComparison comparisonType, params string[] values)
         {
+            if (values == null)
+            {
+                throw new ArgumentNullException(nameof(values));
+            }
+
+            if (string.IsNullOrEmpty(str) ||
+                values.Length < 1)
+            {
+                return false;
+            }
+
             return values.Any(s => str.EndsWith(s, comparisonType));
+        }
+
+        /// <summary>
+        /// Removes all occurrences of the specified characters from the string, except for the last occurrence of them
+        /// </summary>
+        /// <param name="str">Target string</param>
+        /// <param name="chars">List of characters to search for</param>
+        /// <returns>Input string with only the last occurrence of one of the provided character preserved</returns>
+        public static string KeepLastOccurrenceOfAnyChar(this string str, params char[] chars)
+        {
+            if (string.IsNullOrEmpty(str))
+            {
+                return str;
+            }
+
+            var lastIndex = str.LastIndexOfAny(chars);
+
+            if (lastIndex < 0)
+            {
+                return str;
+            }
+
+            return string.Concat(
+                str.Where((c, i) => !chars.Contains(c) || i == lastIndex));
+        }
+
+        /// <summary>
+        /// Checks if the provided string is null, empty, or whitespace and returns null in such cases; otherwise, it returns the trimmed string
+        /// </summary>
+        /// <param name="src">Target string</param>
+        /// <returns>Null if the provided string is null, empty, or whitespace; otherwise, the trimmed string</returns>
+        public static string SetNullOrTrimWholeString(this string src)
+        {
+            return src.IsNullOrEmptyOrWhiteSpace() ? null : src.TrimWholeString();
         }
     }
 }

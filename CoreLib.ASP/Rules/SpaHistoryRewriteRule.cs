@@ -24,6 +24,7 @@ namespace CoreLib.ASP.Rules
         /// </summary>
         /// <param name="ignore">Regular expression for paths to ignore. Default value: "^/api"</param>
         /// <param name="rewriteTo">Url to rewrite links to. Default value: "/"</param>
+        /// <exception cref="ArgumentNullException"><paramref name="ignore"/> is null or empty or whitespace</exception>
         public SpaHistoryRewriteRule(string ignore = "^/api", string rewriteTo = "/")
         {
             if (ignore.IsNullOrEmptyOrWhiteSpace())
@@ -31,7 +32,7 @@ namespace CoreLib.ASP.Rules
                 throw new ArgumentNullException(nameof(ignore));
             }
 
-            _ignore = new Regex(ignore);
+            _ignore = new Regex(ignore, RegexOptions.Compiled);
             _rewriteTo = rewriteTo ?? "/";
         }
 

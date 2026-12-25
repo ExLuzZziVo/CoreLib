@@ -52,20 +52,16 @@ namespace CoreLib.ASP.Filters
             return next();
         }
 
-        public Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context)
+        public async Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context)
         {
-            if (HandlerNames.Length == 0)
+            if ((HandlerNames.Length == 0 &&
+                 string.Equals(context.HandlerMethod?.HttpMethod, HttpMethod.Post.Method,
+                     StringComparison.OrdinalIgnoreCase)) ||
+                HandlerNames.Contains(context.HandlerMethod?.Name))
             {
-                return string.Equals(context.HandlerMethod?.HttpMethod, HttpMethod.Post.Method,
-                    StringComparison.OrdinalIgnoreCase)
-                    ? CheckGoogleReCaptchaHelper.CheckGoogleReCaptchaAsync(context, _invisible, _requiredScore,
-                        _actionName)
-                    : Task.CompletedTask;
+                await CheckGoogleReCaptchaHelper.CheckGoogleReCaptchaAsync(context, _invisible, _requiredScore,
+                    _actionName);
             }
-
-            return HandlerNames.Contains(context.HandlerMethod.Name)
-                ? CheckGoogleReCaptchaHelper.CheckGoogleReCaptchaAsync(context, _invisible, _requiredScore, _actionName)
-                : Task.CompletedTask;
         }
     }
 }

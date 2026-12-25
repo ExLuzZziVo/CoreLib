@@ -122,4 +122,7 @@ The size of the uploaded file '{0}' must not exceed {1}</value>
     <data name="FileFormatError" xml:space="preserve">
 		<value>The file '{0}' has the incorrect format</value>
 	</data>
+    <data name="UploadFilePathError" xml:space="preserve">
+        <value>The upload path is invalid</value>
+    </data>
 </root>

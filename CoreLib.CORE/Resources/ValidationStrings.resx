@@ -247,4 +247,7 @@
     <data name="StringSizeError" xml:space="preserve">
 	    <value>The size of string '{0}' must equal {1} bytes</value>
     </data>
+    <data name="NoDataToProcessError" xml:space="preserve">
+	    <value>There is no data to process</value>
+    </data>
 </root>

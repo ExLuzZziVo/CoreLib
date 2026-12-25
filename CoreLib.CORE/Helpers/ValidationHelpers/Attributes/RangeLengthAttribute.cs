@@ -23,17 +23,22 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
         /// </summary>
         /// <param name="minimum">Minimum value for the length. Must me greater than 0</param>
         /// <param name="maximum">Maximum value for the length. Must me greater than 0</param>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="minimum"/> is less than 0, or <paramref name="maximum"/> is less than 0</exception>
         public RangeLengthAttribute(int minimum, int maximum) : base(
-            ValidationStrings.ResourceManager.GetString("CollectionRangeLengthError"))
+            ValidationStrings.CollectionRangeLengthError)
         {
             if (minimum < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(minimum));
+                throw new ArgumentOutOfRangeException(nameof(minimum), string.Format(
+                    ValidationStrings.ValueGreaterThanOrEqualError,
+                    nameof(minimum), 0));
             }
 
             if (maximum < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(maximum));
+                throw new ArgumentOutOfRangeException(nameof(maximum), string.Format(
+                    ValidationStrings.ValueGreaterThanOrEqualError,
+                    nameof(maximum), 0));
             }
 
             if (maximum < minimum)

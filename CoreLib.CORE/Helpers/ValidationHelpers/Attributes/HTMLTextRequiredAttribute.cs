@@ -3,6 +3,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
+using CoreLib.CORE.Helpers.StringHelpers;
 
 #endregion
 
@@ -17,7 +18,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
     {
         protected override ValidationResult IsValid(object value, ValidationContext validationContext)
         {
-            return base.IsValid(value == null ? null : Regex.Replace(value.ToString(), @"<.*?>|&nbsp;", string.Empty),
+            return base.IsValid(value == null ? null : RegexExtensions.HtmlTagsRegexInstance.Replace(value.ToString(), string.Empty),
                 validationContext);
         }
     }

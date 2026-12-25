@@ -1,5 +1,6 @@
 ﻿#region
 
+using System;
 using System.Security.Cryptography;
 using System.Text;
 using CoreLib.CORE.Helpers.ObjectHelpers;
@@ -17,8 +18,19 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
         /// <param name="hashAlgorithm">Hash algorithm</param>
         /// <param name="salt">Salt</param>
         /// <returns>Hash of <paramref name="source"/></returns>
+        /// <exception cref="ArgumentNullException"><paramref name="source"/> or <paramref name="hashAlgorithm"/> is null</exception>
         public static string GetHash(this string source, HashAlgorithm hashAlgorithm, byte[] salt = null)
         {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            if (hashAlgorithm == null)
+            {
+                throw new ArgumentNullException(nameof(hashAlgorithm));
+            }
+
             var input = Encoding.Unicode.GetBytes(source);
             byte[] inputToHash;
 
@@ -35,7 +47,12 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
 
             var hashedBytes = hashAlgorithm.ComputeHash(inputToHash);
 
-            return hashedBytes.ToHexString();
+            return
+#if NET5_0_OR_GREATER
+                Convert.ToHexString(hashedBytes);
+#else
+                hashedBytes.ToHexString();
+#endif
         }
 
         /// <summary>

@@ -19,15 +19,12 @@ namespace CoreLib.ASP.ModelBinders
     {
         public IModelBinder GetBinder(ModelBinderProviderContext context)
         {
-            if (context == null)
-            {
-                throw new ArgumentNullException(nameof(context));
-            }
+            ArgumentNullException.ThrowIfNull(context);
 
             if (!context.Metadata.IsComplexType && context.Metadata.ModelType == typeof(string))
             {
                 return new TrimStringModelBinder(new SimpleTypeModelBinder(context.Metadata.ModelType,
-                    context.Services.GetService<ILoggerFactory>()));
+                    context.Services.GetRequiredService<ILoggerFactory>()));
             }
 
             return null;
@@ -49,10 +46,7 @@ namespace CoreLib.ASP.ModelBinders
 
         public Task BindModelAsync(ModelBindingContext bindingContext)
         {
-            if (bindingContext == null)
-            {
-                throw new ArgumentNullException(nameof(bindingContext));
-            }
+            ArgumentNullException.ThrowIfNull(bindingContext);
 
             var valueProviderResult = bindingContext.ValueProvider.GetValue(bindingContext.ModelName);
 

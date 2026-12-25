@@ -1,6 +1,7 @@
 ﻿#region
 
 using System;
+using CoreLib.CORE.Resources;
 
 #endregion
 
@@ -15,11 +16,17 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <param name="name">Имя</param>
         /// <param name="patronymic">Отчество</param>
         /// <returns>Сокращенное ФИО</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="surname"/> or <paramref name="name"/> is null or empty or whitespace</exception>
         public static string GenerateShortName(string surname, string name, string patronymic)
         {
-            if (surname.IsNullOrEmptyOrWhiteSpace() || name.IsNullOrEmptyOrWhiteSpace())
+            if (surname.IsNullOrEmptyOrWhiteSpace())
             {
-                throw new NullReferenceException("Surname and Name are required!");
+                throw new ArgumentNullException(nameof(surname));
+            }
+
+            if (name.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(name));
             }
 
             return
@@ -32,6 +39,7 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// </summary>
         /// <param name="fullName">ФИО полностью</param>
         /// <returns>Сокращенное ФИО</returns>
+        /// <exception cref="ArgumentException">Возникает, если строка не содержит фамилии и имени</exception>
         public static string GenerateShortName(string fullName)
         {
             if (fullName.IsNullOrEmptyOrWhiteSpace())
@@ -43,7 +51,7 @@ namespace CoreLib.CORE.Helpers.StringHelpers
 
             if (strArray.Length < 2)
             {
-                throw new ArgumentNullException(nameof(fullName), "Surname and Name are required!");
+                throw new FormatException(ValidationStrings.StringFormatError);
             }
 
             if (strArray.Length == 2)

@@ -15,6 +15,7 @@ namespace CoreLib.CORE.Helpers.Converters
     internal class UnixTimestampConverter : JsonConverter<object>
     {
         private readonly bool _useLocalTime;
+        private readonly bool _serializeAsString;
 
         /// <summary>
         /// Converts unix timestamp to <see cref="System.DateTime"/> and back
@@ -25,9 +26,11 @@ namespace CoreLib.CORE.Helpers.Converters
         /// Converts unix timestamp to local <see cref="System.DateTime"/> and back if the <paramref name="useLocalTime"/> is set to true
         /// </summary>
         /// <param name="useLocalTime">If true, the provided unix timestamp will be converted to local time and back</param>
-        internal UnixTimestampConverter(bool useLocalTime)
+        /// <param name="serializeAsString">If true, the provided value will be serialized as a string, otherwise - as a number</param>
+        internal UnixTimestampConverter(bool useLocalTime, bool serializeAsString)
         {
             _useLocalTime = useLocalTime;
+            _serializeAsString = serializeAsString;
         }
 
         public override void Write(Utf8JsonWriter writer, object value, JsonSerializerOptions options)
@@ -47,7 +50,16 @@ namespace CoreLib.CORE.Helpers.Converters
 
             DateTimeOffset dateTimeOffset = DateTime.SpecifyKind(dateTime, _useLocalTime ? DateTimeKind.Local : DateTimeKind.Utc);
 
-            writer.WriteStringValue(dateTimeOffset.ToUnixTimeMilliseconds().ToString());
+            var valueToSerialize = dateTimeOffset.ToUnixTimeMilliseconds();
+
+            if (_serializeAsString)
+            {
+                writer.WriteStringValue(valueToSerialize.ToString());
+            }
+            else
+            {
+                writer.WriteNumberValue(valueToSerialize);
+            }
         }
 
         public override object Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)

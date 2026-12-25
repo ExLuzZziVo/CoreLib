@@ -20,31 +20,27 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
 {
     public static class ObjectExtensions
     {
-        // https://stackoverflow.com/a/24343727/48700
-        /// <summary>
-        /// Hex string lookup table
-        /// </summary>
-        private static readonly Lazy<uint[]> HexStringTable = new Lazy<uint[]>(() =>
-        {
-            var result = new uint[256];
-
-            for (var i = 0; i < 256; i++)
-            {
-                var s = i.ToString("X2");
-                result[i] = s[0] + ((uint)s[1] << 16);
-            }
-
-            return result;
-        });
-
         /// <summary>
         /// Sets property value by its name
         /// </summary>
         /// <param name="obj">Target object</param>
         /// <param name="propertyName">Property name</param>
         /// <param name="value">Property value</param>
+        /// <exception cref="ArgumentNullException"><paramref name="obj"/> is null, or <paramref name="propertyName"/> is null or empty or whitespace</exception>
+        /// <exception cref="FormatException">The format of <paramref name="propertyName"/> is invalid</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Property with name <paramref name="propertyName"/> doesn't exist</exception>
         public static void SetPropertyValueByName(this object obj, string propertyName, object value)
         {
+            if (obj == null)
+            {
+                throw new ArgumentNullException(nameof(obj));
+            }
+
+            if (propertyName.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(propertyName));
+            }
+
             var type = obj.GetType();
 
             if (propertyName.Contains("."))
@@ -53,11 +49,17 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
 
                 if (array.Length < 2)
                 {
-                    throw new ArgumentOutOfRangeException(propertyName,
-                        $"Invalid format of property name: {propertyName}");
+                    throw new FormatException("The property name has an invalid format.");
                 }
 
                 var propertyInfo = type.GetProperty(array[0]);
+
+                if (propertyInfo == null)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(propertyName),
+                        $"The property with name '{array[0]}' does not exist in object '{type.FullName}'");
+                }
+
                 var propertyObject = propertyInfo.GetValue(obj, null);
 
                 propertyObject.SetPropertyValueByName(string.Join(".", array.Skip(1).ToArray()), value);
@@ -69,7 +71,7 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
                 if (propertyInfo == null)
                 {
                     throw new ArgumentOutOfRangeException(propertyName,
-                        $"There is no property with name {propertyName} in object {type.FullName}");
+                        $"There is no property with name '{propertyName}' in object '{type.FullName}'");
                 }
 
                 propertyInfo.SetValue(obj, value, null);
@@ -82,6 +84,9 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
         /// <param name="obj">Target object</param>
         /// <param name="propertyName">Property name</param>
         /// <returns>Property value</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="obj"/> is null, or <paramref name="propertyName"/> is null or empty or whitespace</exception>
+        /// <exception cref="FormatException">The format of <paramref name="propertyName"/> is invalid</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Property with name <paramref name="propertyName"/> doesn't exist</exception>
         public static object GetPropertyValueByName(this object obj, string propertyName)
         {
             if (obj == null)
@@ -89,7 +94,12 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
                 throw new ArgumentNullException(nameof(obj));
             }
 
-            if (propertyName.IsNullOrEmptyOrWhiteSpace() || propertyName == ".")
+            if (propertyName.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(propertyName));
+            }
+
+            if (propertyName == ".")
             {
                 return obj;
             }
@@ -102,11 +112,17 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
 
                 if (array.Length < 2)
                 {
-                    throw new ArgumentOutOfRangeException(propertyName,
-                        $"Invalid format of property name: {propertyName}");
+                    throw new FormatException("The property name has an invalid format.");
                 }
 
                 var propertyInfo = type.GetProperty(array[0]);
+
+                if (propertyInfo == null)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(propertyName),
+                        $"The property with name '{array[0]}' does not exist in object '{type.FullName}'");
+                }
+
                 var propertyObject = propertyInfo.GetValue(obj, null);
 
                 return propertyObject.GetPropertyValueByName(string.Join(".", array.Skip(1).ToArray()));
@@ -117,7 +133,8 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
 
                 if (propertyDescriptor == null)
                 {
-                    throw new ArgumentOutOfRangeException(propertyName);
+                    throw new ArgumentOutOfRangeException(nameof(propertyName),
+                        $"The property with name '{propertyName}' does not exist in object '{type.FullName}'");
                 }
 
                 return propertyDescriptor.GetValue(obj);
@@ -163,22 +180,23 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
         /// </summary>
         /// <param name="propertyInfo">Property info</param>
         /// <returns>Description attribute value from provided property</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="propertyInfo"/> is null</exception>
         public static string GetPropertyDescription(this PropertyInfo propertyInfo)
         {
-            if (propertyInfo != null)
+            if (propertyInfo == null)
             {
-                try
-                {
-                    return ((DescriptionAttribute)propertyInfo.GetCustomAttributes(typeof(DescriptionAttribute), false)
-                        [0]).Description;
-                }
-                catch
-                {
-                    return propertyInfo.Name;
-                }
+                throw new ArgumentNullException(nameof(propertyInfo));
             }
 
-            return null;
+            var descriptionAttr = propertyInfo.GetCustomAttribute<DescriptionAttribute>();
+
+            if (descriptionAttr == null ||
+                descriptionAttr.Description.IsNullOrEmptyOrWhiteSpace())
+            {
+                return propertyInfo.Name;
+            }
+
+            return descriptionAttr.Description;
         }
 
         /// <summary>
@@ -197,89 +215,39 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
         /// <param name="propertyInfo">Property info</param>
         /// <param name="cultureInfo">Culture info</param>
         /// <returns>Display attribute value from provided property</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="propertyInfo"/> is null</exception>
         public static string GetPropertyDisplayName(this PropertyInfo propertyInfo, CultureInfo cultureInfo)
         {
-            if (propertyInfo != null)
+            if (propertyInfo == null)
             {
-                var displayAttr = (DisplayAttribute)propertyInfo
-                    .GetCustomAttributes(typeof(DisplayAttribute), false)
-                    .FirstOrDefault();
+                throw new ArgumentNullException(nameof(propertyInfo));
+            }
 
+            cultureInfo ??= CultureInfo.CurrentCulture;
+
+            var displayAttr = propertyInfo.GetCustomAttribute<DisplayAttribute>();
+
+            if (displayAttr == null)
+            {
+                return propertyInfo.Name;
+            }
+
+            if (!displayAttr.Name.IsNullOrEmptyOrWhiteSpace())
+            {
                 var resourceManager =
-                    displayAttr?.ResourceType
+                    displayAttr.ResourceType
                         ?.GetProperty(@"ResourceManager",
                             BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic)
                         ?.GetValue(null, null) as ResourceManager;
 
-                return resourceManager?.GetString(displayAttr.Name, cultureInfo) ??
-                       displayAttr?.GetName() ?? propertyInfo.Name;
+                if (resourceManager != null)
+                {
+                    return resourceManager.GetString(displayAttr.Name!, cultureInfo);
+                }
             }
 
-            return null;
+            return displayAttr.GetName() ?? propertyInfo.Name;
         }
-
-#if NETSTANDARD2_0
-        /// <summary>
-        /// Converts an object to byte array
-        /// </summary>
-        /// <param name="obj">Target object</param>
-        /// <returns>Byte array that represent <paramref name="obj"/></returns>
-        public static byte[] ToByteArray(this object obj)
-        {
-            if (obj == null)
-            {
-                return null;
-            }
-
-            using (var ms = new MemoryStream())
-            {
-                new BinaryFormatter().Serialize(ms, obj);
-
-                return ms.ToArray();
-            }
-        }
-
-        /// <summary>
-        /// Gets an object from byte array
-        /// </summary>
-        /// <param name="data">Byte array that represent an object</param>
-        /// <typeparam name="T">Target object type</typeparam>
-        /// <returns>Target object</returns>
-        public static T GetObject<T>(this byte[] data)
-        {
-            if (data == null)
-            {
-                return default;
-            }
-
-            using (var ms = new MemoryStream(data))
-            {
-                return (T)new BinaryFormatter().Deserialize(ms);
-            }
-        }
-
-        /// <summary>
-        /// Gets an object from byte array using specified assembly to search
-        /// </summary>
-        /// <param name="data">Byte array that represent an object</param>
-        /// <param name="assembly">The assembly in which the object is located</param>
-        /// <typeparam name="T">Target object type</typeparam>
-        /// <returns>Target object</returns>
-        public static T GetObject<T>(this byte[] data, Assembly assembly)
-        {
-            if (data == null)
-            {
-                return default;
-            }
-
-            using (var ms = new MemoryStream(data))
-            {
-                var obj = new BinaryFormatter { Binder = new SearchAssembliesBinder(assembly, true) }.Deserialize(ms);
-
-                return (T)obj;
-            }
-        }
-#endif
 
         /// <summary>
         /// Changes type of object
@@ -299,8 +267,14 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
         /// <param name="other">Second object</param>
         /// <typeparam name="T">Object type that implements the <see cref="IComparable"/> interface</typeparam>
         /// <returns>True if the first object is greater than the second</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="value"/> is null</exception>
         public static bool IsGreaterThan<T>(this T value, T other) where T : IComparable
         {
+            if (value == null)
+            {
+                throw new ArgumentNullException(nameof(value));
+            }
+
             return value.CompareTo(other) > 0;
         }
 
@@ -311,8 +285,14 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
         /// <param name="other">Second object</param>
         /// <typeparam name="T">Object type that implements the <see cref="IComparable"/> interface</typeparam>
         /// <returns>True if the first object is less than the second</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="value"/> is null</exception>
         public static bool IsLessThan<T>(this T value, T other) where T : IComparable
         {
+            if (value == null)
+            {
+                throw new ArgumentNullException(nameof(value));
+            }
+
             return value.CompareTo(other) < 0;
         }
 
@@ -363,8 +343,19 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
         /// </summary>
         /// <param name="source">Source object</param>
         /// <param name="destination">Destination object</param>
+        /// <exception cref="ArgumentNullException"><paramref name="source"/> or <paramref name="destination"/> is null</exception>
         public static void CopyTo<T>(this T source, T destination)
         {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            if (destination == null)
+            {
+                throw new ArgumentNullException(nameof(destination));
+            }
+
             var typeDest = destination.GetType();
             var typeSrc = source.GetType();
 
@@ -400,11 +391,31 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
             return Comparer<T>.Default.Compare(value, value1) >= 0 && Comparer<T>.Default.Compare(value, value2) <= 0;
         }
 
+#if !NET5_0_OR_GREATER
+
+        // https://stackoverflow.com/a/24343727/48700
+        /// <summary>
+        /// Hex string lookup table
+        /// </summary>
+        private static readonly Lazy<uint[]> HexStringTable = new Lazy<uint[]>(() =>
+        {
+            var result = new uint[256];
+
+            for (var i = 0; i < 256; i++)
+            {
+                var s = i.ToString("X2");
+                result[i] = s[0] + ((uint)s[1] << 16);
+            }
+
+            return result;
+        });
+
         /// <summary>
         /// Converts a byte array to a hex string
         /// </summary>
         /// <param name="data">Byte array that will be converted to a hex string</param>
         /// <returns>Hex representation of the provided byte array</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="data"/> is null</exception>
         public static string ToHexString(this byte[] data)
         {
             if (data == null)
@@ -429,15 +440,23 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
             return new string(result);
         }
 
+#endif
+
         // https://stackoverflow.com/questions/124411/
         /// <summary>
         /// Checks if specified type is nullable
         /// </summary>
         /// <param name="type">Type to check</param>
         /// <returns>True if specified type is nullable</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="type"/> is null</exception>
         public static bool IsNullable(this Type type)
         {
-            return type != null && type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>);
+            if (type == null)
+            {
+                throw new ArgumentNullException(nameof(type));
+            }
+
+            return type.IsGenericType && type.GetGenericTypeDefinition() == typeof(Nullable<>);
         }
 
         // https://stackoverflow.com/questions/124411/
@@ -446,11 +465,12 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
         /// </summary>
         /// <param name="type">Type to check</param>
         /// <returns>True if specified type is numeric</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="type"/> is null</exception>
         public static bool IsNumeric(this Type type)
         {
             if (type == null)
             {
-                return false;
+                throw new ArgumentNullException(nameof(type));
             }
 
             var nullableType = Nullable.GetUnderlyingType(type);

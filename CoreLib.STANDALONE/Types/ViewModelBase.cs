@@ -35,11 +35,12 @@ namespace CoreLib.STANDALONE.Types
         /// <typeparam name="T">Type of the property</typeparam>
         /// <param name="propertyName">Name of the property. Uses <see cref="CallerMemberNameAttribute"/> by default</param>
         /// <returns>Property value. If no property value was found, the default is returned</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="propertyName"/> is null or empty or whitespace</exception>
         protected T GetValue<T>([CallerMemberName] string propertyName = "")
         {
             if (propertyName.IsNullOrEmptyOrWhiteSpace())
             {
-                throw new ArgumentException("Invalid property name", propertyName);
+                throw new ArgumentNullException(nameof(propertyName));
             }
 
             if (!_values.TryGetValue(propertyName, out var value))
@@ -58,11 +59,12 @@ namespace CoreLib.STANDALONE.Types
         /// <param name="value">Value of the property</param>
         /// <param name="propertyName">Name of the property. Uses <see cref="CallerMemberNameAttribute"/> by default</param>
         /// <returns>True if the property value was changed</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="propertyName"/> is null or empty or whitespace</exception>
         protected bool SetValue<T>(T value, [CallerMemberName] string propertyName = "")
         {
             if (propertyName.IsNullOrEmptyOrWhiteSpace())
             {
-                throw new ArgumentException("Invalid property name", propertyName);
+                throw new ArgumentNullException(nameof(propertyName));
             }
 
             if (_values.TryGetValue(propertyName, out var val))
@@ -119,11 +121,12 @@ namespace CoreLib.STANDALONE.Types
         /// </summary>
         /// <param name="propertyName">Name of the property to validate</param>
         /// <returns>Validation error. If there is no validation error, returns <see cref="string.Empty"/></returns>
+        /// <exception cref="ArgumentNullException"><paramref name="propertyName"/> is null or empty or whitespace</exception>
         protected virtual string OnValidate(string propertyName)
         {
             if (propertyName.IsNullOrEmptyOrWhiteSpace())
             {
-                throw new ArgumentException("Invalid property name", propertyName);
+                throw new ArgumentNullException(nameof(propertyName));
             }
 
             var error = string.Empty;

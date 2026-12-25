@@ -1,6 +1,7 @@
 #region
 
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Text.Json;
@@ -42,16 +43,29 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
 
             string jsonResponse;
 
-            using (var response = await _httpClient
-                       .GetAsync(
-                           $"https://smartcaptcha.cloud.yandex.ru/validate?secret={secretKey}&token={verificationToken}{(userIp == null ? string.Empty : $"&ip={userIp.ToString()}")}"))
+            var requestParameters = new Dictionary<string, string>(3)
             {
-                if (!response.IsSuccessStatusCode)
-                {
-                    return false;
-                }
+                {"secret", secretKey},
+                {"token", verificationToken}
+            };
 
-                jsonResponse = await response.Content.ReadAsStringAsync();
+            if (userIp != null)
+            {
+                requestParameters.Add("ip", userIp.ToString());
+            }
+
+            using (var requestContent = new FormUrlEncodedContent(requestParameters))
+            {
+                using (var response = await _httpClient
+                           .PostAsync("https://smartcaptcha.cloud.yandex.ru/validate", requestContent))
+                {
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        return false;
+                    }
+
+                    jsonResponse = await response.Content.ReadAsStringAsync();
+                }
             }
 
             var captchaResponseResult = JsonSerializer.Deserialize<YandexSmartCaptchaResponse>(jsonResponse, ResponseJsonSerializerOptions);
@@ -80,11 +94,20 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
         /// <param name="filterContext">Action/Page filter execution context</param>
         /// <param name="appendUserIp">The flag indicating the use of the user's IP address</param>
         /// <returns>A task that represents the asynchronous validation of Yandex SmartCaptcha. If validation was failed, it adds a model error to <see cref="filterContext"/> model state</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="filterContext"/> is null</exception>
+        /// <exception cref="InvalidOperationException">The request content is not of a form content type</exception>
         /// <remarks>
         /// The form sent to the server must contain the key 'smart-token'. Also, the application configuration file must contain the section 'YandexSmartCaptcha' with a secret key
         /// </remarks>
-        internal static async Task CheckYandexSmartCaptchaAsync(ActionContext filterContext, bool appendUserIp)
+        public static async Task CheckYandexSmartCaptchaAsync(ActionContext filterContext, bool appendUserIp)
         {
+            ArgumentNullException.ThrowIfNull(filterContext);
+
+            if (!filterContext.HttpContext.Request.HasFormContentType)
+            {
+                throw new InvalidOperationException("CAPTCHA verification is supported only for form content type.");
+            }
+
             var verificationToken = string.Empty;
 
             if (filterContext.HttpContext.Request.Form.ContainsKey("smart-token"))
@@ -99,12 +122,12 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
                 return;
             }
 
-            var configuration = filterContext.HttpContext.RequestServices.GetService<IConfiguration>();
+            var configuration = filterContext.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
 
             var captchaSecret = configuration.GetValue<string>("YandexSmartCaptcha:SecretKey");
 
             var checkYandexSmartCaptchaHelper =
-                filterContext.HttpContext.RequestServices.GetService<ICheckYandexSmartCaptchaHelper>();
+                filterContext.HttpContext.RequestServices.GetRequiredService<ICheckYandexSmartCaptchaHelper>();
 
             if (!await checkYandexSmartCaptchaHelper.CheckAsync(verificationToken, captchaSecret, appendUserIp ? filterContext.HttpContext.Connection.RemoteIpAddress : null))
             {
@@ -119,7 +142,7 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
         private static void AddCaptchaValidationError(ActionContext filterContext)
         {
             filterContext.ModelState.AddModelError(string.Empty,
-                ValidationStrings.ResourceManager.GetString("CaptchaValidationError"));
+                ValidationStrings.CaptchaValidationError);
         }
     }
 }

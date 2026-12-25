@@ -39,19 +39,15 @@ namespace CoreLib.ASP.Filters
             return next();
         }
 
-        public Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context)
+        public async Task OnPageHandlerSelectionAsync(PageHandlerSelectedContext context)
         {
-            if (HandlerNames.Length == 0)
+            if ((HandlerNames.Length == 0 &&
+                 string.Equals(context.HandlerMethod?.HttpMethod, HttpMethod.Post.Method,
+                     StringComparison.OrdinalIgnoreCase)) ||
+                HandlerNames.Contains(context.HandlerMethod?.Name))
             {
-                return string.Equals(context.HandlerMethod?.HttpMethod, HttpMethod.Post.Method,
-                    StringComparison.OrdinalIgnoreCase)
-                    ? CheckYandexSmartCaptchaHelper.CheckYandexSmartCaptchaAsync(context, _appendUserIp)
-                    : Task.CompletedTask;
+                await CheckYandexSmartCaptchaHelper.CheckYandexSmartCaptchaAsync(context, _appendUserIp);
             }
-
-            return HandlerNames.Contains(context.HandlerMethod.Name)
-                ? CheckYandexSmartCaptchaHelper.CheckYandexSmartCaptchaAsync(context, _appendUserIp)
-                : Task.CompletedTask;
         }
     }
 }

@@ -25,6 +25,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
         /// </summary>
         /// <param name="compareToPropertyName">The name of the property to compare with</param>
         /// <param name="comparisonType">Comparison type</param>
+        /// <exception cref="ArgumentNullException"><paramref name="compareToPropertyName"/> is null or empty or whitespace</exception>
         /// <remarks>
         /// Comparable properties must be numeric OR of the same type that implements <see cref="IComparable"/> interface
         /// </remarks>
@@ -60,14 +61,12 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
         {
             return comparisonType switch
             {
-                ComparisonType.Equal => ValidationStrings.ResourceManager.GetString("CompareToEqualError"),
-                ComparisonType.NotEqual => ValidationStrings.ResourceManager.GetString("CompareToNotEqualError"),
-                ComparisonType.Less => ValidationStrings.ResourceManager.GetString("CompareToSmallerThanError"),
-                ComparisonType.LessOrEqual => ValidationStrings.ResourceManager.GetString(
-                    "CompareToSmallerThanOrEqualError"),
-                ComparisonType.Greater => ValidationStrings.ResourceManager.GetString("CompareToGreaterThanError"),
-                ComparisonType.GreaterOrEqual => ValidationStrings.ResourceManager.GetString(
-                    "CompareToGreaterThanOrEqualError"),
+                ComparisonType.Equal => ValidationStrings.CompareToEqualError,
+                ComparisonType.NotEqual => ValidationStrings.CompareToNotEqualError,
+                ComparisonType.Less => ValidationStrings.CompareToSmallerThanError,
+                ComparisonType.LessOrEqual => ValidationStrings.CompareToSmallerThanOrEqualError,
+                ComparisonType.Greater => ValidationStrings.CompareToGreaterThanError,
+                ComparisonType.GreaterOrEqual => ValidationStrings.CompareToGreaterThanOrEqualError,
                 _ => throw new ArgumentNullException(nameof(comparisonType))
             };
         }
@@ -83,7 +82,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
 
             if (compareToProperty == null)
             {
-                throw new NullReferenceException($"The object has no property with '{CompareToPropertyName}' name");
+                throw new InvalidOperationException($"The object has no property with '{CompareToPropertyName}' name");
             }
 
             var compareToPropertyType = Nullable.GetUnderlyingType(compareToProperty.PropertyType) ??

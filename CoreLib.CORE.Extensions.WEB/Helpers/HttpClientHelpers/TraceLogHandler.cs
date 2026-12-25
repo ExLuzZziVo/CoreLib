@@ -1,15 +1,16 @@
 #region
 
+using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Threading;
 using System.Threading.Tasks;
 using CoreLib.CORE.Helpers.StringHelpers;
+using CoreLib.CORE.Resources;
 using Microsoft.Extensions.Logging;
-using ArgumentOutOfRangeException = System.ArgumentOutOfRangeException;
-using Math = System.Math;
 
 #endregion
 
@@ -36,18 +37,29 @@ namespace CoreLib.CORE.Helpers.HttpClientHelpers
         /// <param name="headersToRedact">The names of the headers whose values will be masked</param>
         /// <param name="requestBodyLogLimit">Maximum request body size to log (in symbols). Defaults to 32768 symbols. If the value is 0, the request body will not be logged</param>
         /// <param name="responseBodyLogLimit">Maximum response body size to log (in symbols). Defaults to 32768 symbols. If the value is 0, the response body will not be logged</param>
+        /// <exception cref="ArgumentNullException"><paramref name="logger"/> is null</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="requestBodyLogLimit"/> is less than 0, or <paramref name="responseBodyLogLimit"/> is less than 0</exception>
         /// <remarks>This is useful for debugging third-party services in production</remarks>
         public TraceLogHandler(ILogger logger, string[] headersToRedact = null, int requestBodyLogLimit = 32768,
             int responseBodyLogLimit = 32768)
         {
+            if (logger == null)
+            {
+                throw new ArgumentNullException(nameof(logger));
+            }
+
             if (requestBodyLogLimit < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(requestBodyLogLimit));
+                throw new ArgumentOutOfRangeException(nameof(requestBodyLogLimit), string.Format(
+                    ValidationStrings.ValueGreaterThanOrEqualError,
+                    nameof(requestBodyLogLimit), 0));
             }
 
             if (responseBodyLogLimit < 0)
             {
-                throw new ArgumentOutOfRangeException(nameof(responseBodyLogLimit));
+                throw new ArgumentOutOfRangeException(nameof(responseBodyLogLimit), string.Format(
+                    ValidationStrings.ValueGreaterThanOrEqualError,
+                    nameof(responseBodyLogLimit), 0));
             }
 
             _logger = logger;
@@ -66,11 +78,7 @@ namespace CoreLib.CORE.Helpers.HttpClientHelpers
 
             var requestContent = request.Content == null || _requestBodyLogLimit < 1
                 ? "(empty)"
-                : await request.Content.ReadAsStringAsync(
-#if !NETSTANDARD2_0
-                        cancellationToken
-#endif
-                );
+                : await ReadLimitedContentAsync(request.Content, _requestBodyLogLimit, cancellationToken);
 
             _logger.LogTrace("Request:\n\n" +
                              "Path: {Uri}\n" +
@@ -86,7 +94,7 @@ namespace CoreLib.CORE.Helpers.HttpClientHelpers
                 string.Join("\n\t", GetHeadersStrings(request.Headers)),
                 request.Content?.Headers.ContentType?.ToString() ?? "(none)",
                 request.Content?.Headers.ContentLength ?? 0,
-                requestContent.Substring(0, Math.Min(requestContent.Length, _requestBodyLogLimit)));
+                requestContent);
 
             var response =
                 await base.SendAsync(request,
@@ -94,11 +102,7 @@ namespace CoreLib.CORE.Helpers.HttpClientHelpers
 
             var responseContent = response.Content == null || _responseBodyLogLimit < 1
                 ? "(empty)"
-                : await response.Content.ReadAsStringAsync(
-#if !NETSTANDARD2_0
-                        cancellationToken
-#endif
-                );
+                : await ReadLimitedContentAsync(response.Content, _responseBodyLogLimit, cancellationToken);
 
             _logger.LogTrace("Response:\n\n" +
                              "StatusCode: {StatusCode}\n" +
@@ -112,9 +116,42 @@ namespace CoreLib.CORE.Helpers.HttpClientHelpers
                 string.Join("\n\t", GetHeadersStrings(response.Headers)),
                 response.Content?.Headers.ContentType?.ToString() ?? "(none)",
                 response.Content?.Headers.ContentLength ?? 0,
-                responseContent.Substring(0, Math.Min(responseContent.Length, _responseBodyLogLimit)));
+                responseContent);
 
             return response;
+        }
+
+        private async Task<string> ReadLimitedContentAsync(HttpContent content, int limit, CancellationToken cancellationToken)
+        {
+            using (var stream = await content.ReadAsStreamAsync(
+#if NET5_0_OR_GREATER
+                       cancellationToken
+#endif
+                   ))
+            {
+                var buffer = new char[limit];
+
+                var currentPosition = 0;
+
+                using (var reader = new StreamReader(stream, System.Text.Encoding.UTF8, true, 1024, true))
+                {
+                    while (currentPosition < limit)
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+
+                        var read = await reader.ReadAsync(buffer, currentPosition, limit - currentPosition);
+
+                        if (read == 0)
+                        {
+                            break;
+                        }
+
+                        currentPosition += read;
+                    }
+                }
+
+                return new string(buffer, 0, currentPosition);
+            }
         }
 
         private IEnumerable<string> GetHeadersStrings(HttpHeaders headers)

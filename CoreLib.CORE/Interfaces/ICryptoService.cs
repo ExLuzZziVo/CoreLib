@@ -38,32 +38,11 @@ namespace CoreLib.CORE.Interfaces
         string DecryptString(string str);
 
         /// <summary>
-        /// Encrypts object asynchronously
+        /// Decrypts string
         /// </summary>
-        /// <param name="s">Data stream</param>
-        /// <param name="obj">Object to encrypt</param>
-        /// <returns>A task that represents the asynchronous object encryption operation</returns>
-        Task EncryptObjectAsync<T>(Stream s, T obj);
-
-        /// <summary>
-        /// Encrypts object
-        /// </summary>
-        /// <param name="s">Data stream</param>
-        /// <param name="obj">Object to encrypt</param>
-        void EncryptObject<T>(Stream s, T obj);
-
-        /// <summary>
-        /// Decrypts object asynchronously
-        /// </summary>
-        /// <param name="s">Data stream</param>
-        /// <returns>A task that represents the asynchronous object decryption operation</returns>
-        Task<T> DecryptObjectAsync<T>(Stream s);
-
-        /// <summary>
-        /// Decrypts object
-        /// </summary>
-        /// <param name="s">Data stream</param>
-        /// <returns>Decrypted object</returns>
-        T DecryptObject<T>(Stream s);
+        /// <param name="str">String to decrypt</param>
+        /// <param name="decryptedString">Decrypted string</param>
+        /// <returns>True if string is decrypted successfully</returns>
+        bool TryDecryptString(string str, out string decryptedString);
     }
 }

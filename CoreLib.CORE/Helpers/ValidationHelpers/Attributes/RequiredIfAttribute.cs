@@ -27,6 +27,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
         /// <param name="otherPropertyName">The name of the other property</param>
         /// <param name="otherPropertyValue">The value of the other property</param>
         /// <param name="comparisonType">Comparison type. Default value: <see cref="ComparisonType.Equal"/></param>
+        /// <exception cref="ArgumentNullException"><paramref name="otherPropertyName"/> is null or empty or whitespace</exception>
         public RequiredIfAttribute(string otherPropertyName, object otherPropertyValue,
             ComparisonType comparisonType = ComparisonType.Equal)
         {
@@ -79,7 +80,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
 
             if (otherProperty == null)
             {
-                throw new NullReferenceException($"The object has no property with '{OtherPropertyName}' name");
+                throw new InvalidOperationException($"The object has no property with '{OtherPropertyName}' name");
             }
 
             var currentOtherPropertyType =
@@ -124,7 +125,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
                 {
                     isRequired = CheckIfOtherPropertyValueIsStringAndCompare(dateTimeOffset);
                 }
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
                 else if (currentOtherPropertyValue is DateOnly dateOnly)
                 {
                     isRequired = CheckIfOtherPropertyValueIsStringAndCompare(dateOnly);
@@ -179,7 +180,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
 
             if (IsStringHtmlText && value is string val)
             {
-                value = Regex.Replace(val, @"<.*?>|&nbsp;", string.Empty);
+                value = RegexExtensions.HtmlTagsRegexInstance.Replace(val, string.Empty);
             }
 
             return isRequired ? base.IsValid(value, validationContext) : ValidationResult.Success;

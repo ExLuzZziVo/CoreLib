@@ -23,6 +23,7 @@ namespace CoreLib.CORE.Helpers.HttpClientHelpers
         /// <param name="requestBodyLogLimit">Maximum request body size to log (in symbols). Defaults to 32768 symbols. If the value is 0, the request body will not be logged</param>
         /// <param name="responseBodyLogLimit">Maximum response body size to log (in symbols). Defaults to 32768 symbols. If the value is 0, the response body will not be logged</param>
         /// <returns>An <see cref="IHttpClientBuilder"/> that can be used to configure the client</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="builder"/> is null</exception>
         /// <remarks>This is useful for debugging third-party services in production</remarks>
         public static IHttpClientBuilder AddTraceLogHandler(
             this IHttpClientBuilder builder, string[] headersToRedact = null, int requestBodyLogLimit = 32768,

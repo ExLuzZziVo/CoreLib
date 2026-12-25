@@ -35,8 +35,14 @@ namespace CoreLib.CORE.Helpers.CollectionHelpers
         /// </summary>
         /// <param name="lambda">Lambda expression</param>
         /// <returns>Predicate expression from the specified lambda expression</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="lambda"/> is null</exception>
         public static Expression<Func<T, bool>> Create<T>(Expression<Func<T, bool>> lambda)
         {
+            if (lambda == null)
+            {
+                throw new ArgumentNullException(nameof(lambda));
+            }
+
             return lambda;
         }
 
@@ -46,9 +52,20 @@ namespace CoreLib.CORE.Helpers.CollectionHelpers
         /// <param name="first">First predicate</param>
         /// <param name="second">Second predicate</param>
         /// <returns>Combined predicate</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="first"/> or <paramref name="second"/> is null</exception>
         public static Expression<Func<T, bool>> And<T>(this Expression<Func<T, bool>> first,
             Expression<Func<T, bool>> second)
         {
+            if (first == null)
+            {
+                throw new ArgumentNullException(nameof(first));
+            }
+
+            if (second == null)
+            {
+                throw new ArgumentNullException(nameof(second));
+            }
+
             return first.Compose(second, Expression.AndAlso);
         }
 
@@ -58,9 +75,20 @@ namespace CoreLib.CORE.Helpers.CollectionHelpers
         /// <param name="first">First predicate</param>
         /// <param name="second">Second predicate</param>
         /// <returns>Combined predicate</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="first"/> or <paramref name="second"/> is null</exception>
         public static Expression<Func<T, bool>> Or<T>(this Expression<Func<T, bool>> first,
             Expression<Func<T, bool>> second)
         {
+            if (first == null)
+            {
+                throw new ArgumentNullException(nameof(first));
+            }
+
+            if (second == null)
+            {
+                throw new ArgumentNullException(nameof(second));
+            }
+
             return first.Compose(second, Expression.OrElse);
         }
 
@@ -69,8 +97,14 @@ namespace CoreLib.CORE.Helpers.CollectionHelpers
         /// </summary>
         /// <param name="expression">Lambda expression</param>
         /// <returns>Negated predicate</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="expression"/> is null</exception>
         public static Expression<Func<T, bool>> Not<T>(this Expression<Func<T, bool>> expression)
         {
+            if (expression == null)
+            {
+                throw new ArgumentNullException(nameof(expression));
+            }
+
             var negated = Expression.Not(expression.Body);
 
             return Expression.Lambda<Func<T, bool>>(negated, expression.Parameters);

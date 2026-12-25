@@ -1,6 +1,7 @@
 ﻿#region
 
 using System;
+using CoreLib.CORE.Resources;
 
 #endregion
 
@@ -32,7 +33,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return months;
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets number of months in the specified period
         /// </summary>
@@ -64,11 +65,14 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
         /// <param name="birthDate">Birth date</param>
         /// <param name="checkDate">The date on which the age is calculated</param>
         /// <returns>Calculated age</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="checkDate"/> is less than <paramref name="birthDate"/></exception>
         public static int CalculateAge(DateTime birthDate, DateTime checkDate)
         {
             if (checkDate < birthDate)
             {
-                throw new ArgumentOutOfRangeException(nameof(checkDate));
+                throw new ArgumentOutOfRangeException(nameof(checkDate), string.Format(
+                    ValidationStrings.CompareToGreaterThanError,
+                    nameof(checkDate), nameof(birthDate)));
             }
 
             var age = checkDate.Year -
@@ -83,18 +87,21 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return age;
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Calculates the age using provided birth date and <see cref="DateOnly"/>
         /// </summary>
         /// <param name="birthDate">Birth date</param>
         /// <param name="checkDate">The date on which the age is calculated</param>
         /// <returns>Calculated age</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="checkDate"/> is less than <paramref name="birthDate"/></exception>
         public static int CalculateAge(DateOnly birthDate, DateOnly checkDate)
         {
             if (checkDate < birthDate)
             {
-                throw new ArgumentOutOfRangeException(nameof(checkDate));
+                throw new ArgumentOutOfRangeException(nameof(checkDate), string.Format(
+                    ValidationStrings.CompareToGreaterThanError,
+                    nameof(checkDate), nameof(birthDate)));
             }
 
             var age = checkDate.Year -

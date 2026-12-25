@@ -14,6 +14,11 @@ namespace CoreLib.CORE.Helpers.Converters
 
         public JsonParameterizedConverterAttribute(Type converterType, params object[] converterParameters)
         {
+            if (converterType == null)
+            {
+                throw new ArgumentNullException(nameof(converterType));
+            }
+
             if (!typeof(JsonConverter).IsAssignableFrom(converterType))
             {
                 throw new ArgumentException("The converter type must be derived from the JsonConverter class");

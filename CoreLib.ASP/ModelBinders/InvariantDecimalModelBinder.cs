@@ -3,6 +3,7 @@
 using System;
 using System.Globalization;
 using System.Threading.Tasks;
+using CoreLib.CORE.Helpers.StringHelpers;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Binders;
 using Microsoft.Extensions.DependencyInjection;
@@ -19,16 +20,13 @@ namespace CoreLib.ASP.ModelBinders
     {
         public IModelBinder GetBinder(ModelBinderProviderContext context)
         {
-            if (context == null)
-            {
-                throw new ArgumentNullException(nameof(context));
-            }
+            ArgumentNullException.ThrowIfNull(context);
 
             if (!context.Metadata.IsComplexType && (context.Metadata.ModelType == typeof(decimal) ||
                                                     context.Metadata.ModelType == typeof(decimal?)))
             {
                 return new InvariantDecimalModelBinder(new SimpleTypeModelBinder(context.Metadata.ModelType,
-                    context.Services.GetService<ILoggerFactory>()));
+                    context.Services.GetRequiredService<ILoggerFactory>()));
             }
 
             return null;
@@ -49,10 +47,7 @@ namespace CoreLib.ASP.ModelBinders
 
         public Task BindModelAsync(ModelBindingContext bindingContext)
         {
-            if (bindingContext == null)
-            {
-                throw new ArgumentNullException(nameof(bindingContext));
-            }
+            ArgumentNullException.ThrowIfNull(bindingContext);
 
             var valueProviderResult = bindingContext.ValueProvider.GetValue(bindingContext.ModelName);
 
@@ -60,7 +55,9 @@ namespace CoreLib.ASP.ModelBinders
             {
                 bindingContext.ModelState.SetModelValue(bindingContext.ModelName, valueProviderResult);
 
-                var valueAsString = valueProviderResult.FirstValue;
+                var valueAsString = valueProviderResult.FirstValue
+                    .KeepLastOccurrenceOfAnyChar('.', ',')
+                    .Replace(',', '.');
 
                 if (decimal.TryParse(valueAsString, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign,
                         CultureInfo.InvariantCulture, out var result))

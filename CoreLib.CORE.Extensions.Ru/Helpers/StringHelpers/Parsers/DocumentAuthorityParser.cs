@@ -3,6 +3,8 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.Text;
+using CoreLib.CORE.Resources;
 
 #endregion
 
@@ -158,47 +160,78 @@ namespace CoreLib.CORE.Helpers.StringHelpers.Parsers
                 return string.Empty;
             }
 
-            source = source.FormatText().ToUpperAllFirstChars();
-            var strArray = source.Split(' ');
+            var builder = new StringBuilder(source.FormatText().ToUpperAllFirstChars());
 
-            for (var i = 0; i < strArray.Length; i++)
+            var currentIndex = 0;
+
+            while (currentIndex < builder.Length)
             {
-                var str = strArray[i];
+                var wordStartIndex = currentIndex;
 
-                if (str == string.Empty)
+                while (currentIndex < builder.Length && builder[currentIndex] != ' ')
                 {
-                    continue;
+                    currentIndex++;
                 }
 
-                char? firstQuoteChar = null;
+                var wordLength = currentIndex - wordStartIndex;
 
-                if (str.Length > 1)
+                if (wordLength > 0)
                 {
-                    if (str.StartsWith("\"") ||
-                        str.StartsWith("'") ||
-                        str.StartsWith("«"))
+                    var valueStartIndex = wordStartIndex;
+
+                    if (builder[wordStartIndex] is '\"' or '\'' or '«')
                     {
-                        firstQuoteChar = str[0];
-                        str = str.Substring(1).ToUpperFirstChar();
+                        valueStartIndex++;
+
+                        builder[valueStartIndex] = char.ToUpperInvariant(builder[valueStartIndex]);
+                    }
+
+                    var valueLength = wordLength - (valueStartIndex - wordStartIndex);
+
+                    foreach (var e in DocumentShortStringsDictionary)
+                    {
+                        if (e.Key.Length != valueLength)
+                        {
+                            continue;
+                        }
+
+                        var isMatched = true;
+
+                        for (var i = 0; i < valueLength; i++)
+                        {
+                            if (builder[valueStartIndex + i] != e.Key[i])
+                            {
+                                isMatched = false;
+
+                                break;
+                            }
+                        }
+
+                        if (!isMatched)
+                        {
+                            continue;
+                        }
+
+                        builder.Remove(valueStartIndex, valueLength).Insert(valueStartIndex, e.Value);
+
+                        currentIndex += e.Value.Length - valueLength;
+
+                        break;
                     }
                 }
 
-                if (DocumentShortStringsDictionary.TryGetValue(str, out var value))
+                if (currentIndex < builder.Length)
                 {
-                    str = value;
+                    currentIndex++;
                 }
-
-                strArray[i] = $"{firstQuoteChar}{str}";
             }
-
-            source = string.Join(" ", strArray);
 
             foreach (var e in DocumentLongStringsDictionary)
             {
-                source = source.Replace(e.Key, e.Value);
+                builder.Replace(e.Key, e.Value);
             }
 
-            return source.TrimWholeString();
+            return builder.ToString().TrimWholeString();
         }
 
         /// <summary>
@@ -208,49 +241,43 @@ namespace CoreLib.CORE.Helpers.StringHelpers.Parsers
         /// <param name="documentType">ТИП ДУЛ</param>
         /// <returns>Отформатированный номер ДУЛ</returns>
         /// <exception cref="ArgumentNullException">Возникает, если номер ДУЛ не указан</exception>
-        /// <exception cref="ArgumentOutOfRangeException">Возникает, если номер ДУЛ имеет некорректное число символов, не считая пробелы</exception>
+        /// <exception cref="FormatException">Возникает, если номер ДУЛ имеет некорректное число символов, не считая пробелы</exception>
         public static string DocumentNumberSeparator(string number, DocumentType documentType)
         {
             if (number.IsNullOrEmptyOrWhiteSpace())
             {
-                throw new ArgumentNullException(nameof(number), "Document number must be specified!");
+                throw new ArgumentNullException(nameof(number));
             }
 
-            string tempNumber;
-
-            switch (documentType)
+            if (documentType is DocumentType.RU_Passport or DocumentType.RU_Residence)
             {
-                case DocumentType.RU_Passport:
-                {
-                    tempNumber = number.Replace(" ", "");
+                var builder = new StringBuilder(number);
 
-                    if (tempNumber.Length != 10)
+                builder.Replace(" ", string.Empty);
+
+                if (documentType == DocumentType.RU_Passport)
+                {
+                    if (builder.Length != 10)
                     {
-                        throw new ArgumentOutOfRangeException(nameof(number),
-                            "RU_Passport must be 10 characters length.");
+                        throw new FormatException(string.Format(ValidationStrings.StringFormatError, nameof(number)));
                     }
 
-                    return tempNumber.Insert(4, " ");
+                    builder.Insert(4, " ");
                 }
-                case DocumentType.RU_Residence:
+                else
                 {
-                    tempNumber = number.Replace(" ", "");
-
-                    if (tempNumber.Length != 9)
+                    if (builder.Length != 9)
                     {
-                        throw new ArgumentOutOfRangeException(nameof(number),
-                            "RU_Residence must be 8 characters length.");
+                        throw new FormatException(string.Format(ValidationStrings.StringFormatError, nameof(number)));
                     }
 
-                    return tempNumber.Insert(2, " ");
+                    builder.Insert(2, " ");
                 }
-                case DocumentType.Custom:
-                case DocumentType.RU_TempResidence:
-                default:
-                {
-                    return number;
-                }
+
+                return builder.ToString();
             }
+
+            return number;
         }
     }
 }

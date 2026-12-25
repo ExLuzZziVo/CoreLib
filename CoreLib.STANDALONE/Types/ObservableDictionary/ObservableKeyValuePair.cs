@@ -1,5 +1,6 @@
 #region
 
+using System;
 using System.Collections.Generic;
 
 #endregion
@@ -38,6 +39,26 @@ namespace CoreLib.STANDALONE.Types.ObservableDictionary
         public override string ToString()
         {
             return $"[{Key?.ToString()},{Value?.ToString()}]";
+        }
+
+        public override bool Equals(object obj)
+        {
+            if (obj is ObservableKeyValuePair<TKey, TValue> keyValuePair)
+            {
+                return ((Key == null && keyValuePair.Key == null) || (Key != null && Key.Equals(keyValuePair.Key))) &&
+                       ((Value == null && keyValuePair.Value == null) || (Value != null && Value.Equals(keyValuePair.Value)));
+            }
+
+            return false;
+        }
+
+        public override int GetHashCode()
+        {
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP2_1_OR_GREATER
+            return HashCode.Combine(Key, Value);
+#else
+            return (Key, Value).GetHashCode();
+#endif
         }
     }
 }

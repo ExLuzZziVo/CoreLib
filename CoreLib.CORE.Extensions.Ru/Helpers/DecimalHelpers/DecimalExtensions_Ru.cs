@@ -24,6 +24,13 @@ namespace CoreLib.CORE.Helpers.DecimalHelpers
             var fractionalPart = Math.Abs(decimal.ToInt32((processedValue % 1) * 100));
 
             var integerStringPart = integerPart.ToRubleString();
+
+            if (processedValue < 0 &&
+                integerPart == 0)
+            {
+                integerStringPart = "минус " + integerStringPart;
+            }
+
             var fractionalStringPart = fractionalPart.ToLongIntString();
 
             if (fractionalStringPart.EndsWith("один"))

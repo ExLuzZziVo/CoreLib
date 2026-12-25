@@ -121,4 +121,7 @@
     <data name="FileFormatError" xml:space="preserve">
 		<value>Файл '{0}' имеет неверный формат</value>
 	</data>
+    <data name="UploadFilePathError" xml:space="preserve">
+        <value>Неверный путь для загрузки файла</value>
+    </data>
 </root>

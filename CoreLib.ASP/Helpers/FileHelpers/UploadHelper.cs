@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using CoreLib.ASP.Helpers.CheckHelpers;
 using CoreLib.ASP.Resources;
 using CoreLib.CORE.Helpers.IntHelpers;
+using CoreLib.CORE.Helpers.ObjectHelpers;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
@@ -19,16 +21,17 @@ namespace CoreLib.ASP.Helpers.FileHelpers
 {
     public class UploadHelper
     {
-        /// <summary>
-        /// Physical path to the 'wwwroot' directory
-        /// </summary>
-        public static readonly string RootDirectory = $"{Directory.GetCurrentDirectory()}/wwwroot";
-
         private readonly ILogger<UploadHelper> _logger;
+        private readonly string _rootDirectory;
 
-        public UploadHelper(ILogger<UploadHelper> logger)
+        public UploadHelper(ILogger<UploadHelper> logger, IWebHostEnvironment environment)
         {
+            ArgumentNullException.ThrowIfNull(logger);
+            ArgumentNullException.ThrowIfNull(environment);
+
             _logger = logger;
+
+            _rootDirectory = environment.WebRootPath;
         }
 
         /// <summary>
@@ -38,15 +41,27 @@ namespace CoreLib.ASP.Helpers.FileHelpers
         /// <param name="encoding">Encoding of the uploaded file</param>
         /// <param name="fileSizeLimit">Maximum size of the uploaded file. Default value: 2MB</param>
         /// <returns>A task that represents the asynchronous parsing of the uploaded file line by line. If the operation is successful, it returns an array of strings</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="file"/> or <paramref name="encoding"/> is null</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="fileSizeLimit"/> is less than 1</exception>
         public async Task<string[]> UploadAndParseTextFileByLine(IFormFile file, Encoding encoding,
             long fileSizeLimit = 2048000)
         {
+            ArgumentNullException.ThrowIfNull(file);
+            ArgumentNullException.ThrowIfNull(encoding);
+
+            if (fileSizeLimit < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fileSizeLimit), string.Format(
+                    CORE.Resources.ValidationStrings.ValueGreaterThanError,
+                    nameof(fileSizeLimit), 0));
+            }
+
             try
             {
-                if (!(file.Length > 0) && file.Length > fileSizeLimit)
+                if (!file.Length.IsInRange(1, fileSizeLimit))
                 {
                     throw new ValidationException(
-                        string.Format(ValidationStrings.ResourceManager.GetString("UploadFileSizeError"),
+                        string.Format(ValidationStrings.UploadFileSizeError,
                             fileSizeLimit.ToFileSize(IntExtensions.SizeUnits.MB)));
                 }
 
@@ -84,14 +99,26 @@ namespace CoreLib.ASP.Helpers.FileHelpers
         /// <param name="encoding">Encoding of the uploaded file</param>
         /// <param name="fileSizeLimit">Maximum size of the uploaded file. Default value: 2MB</param>
         /// <returns>A task that represents the asynchronous reading the contents of an uploaded file. If the operation is successful, it returns the contents of the uploaded file as a string</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="file"/> or <paramref name="encoding"/> is null</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="fileSizeLimit"/> is less than 1</exception>
         public async Task<string> UploadTextFile(IFormFile file, Encoding encoding, long fileSizeLimit = 2048000)
         {
+            ArgumentNullException.ThrowIfNull(file);
+            ArgumentNullException.ThrowIfNull(encoding);
+
+            if (fileSizeLimit < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(fileSizeLimit), string.Format(
+                    CORE.Resources.ValidationStrings.ValueGreaterThanError,
+                    nameof(fileSizeLimit), 0));
+            }
+
             try
             {
-                if (!(file.Length > 0) && file.Length > fileSizeLimit)
+                if (!file.Length.IsInRange(1, fileSizeLimit))
                 {
                     throw new ValidationException(string.Format(
-                        ValidationStrings.ResourceManager.GetString("UploadFileSizeError"),
+                        ValidationStrings.UploadFileSizeError,
                         fileSizeLimit.ToFileSize(IntExtensions.SizeUnits.MB)));
                 }
 
@@ -123,26 +150,53 @@ namespace CoreLib.ASP.Helpers.FileHelpers
         /// <param name="imageFile">Uploaded image</param>
         /// <param name="saveImageFilePath">Absolute path to save the uploaded image</param>
         /// <param name="imageFileSizeLimit">Maximum size of the uploaded image. Default value: 2MB</param>
+        /// <param name="imageMaxDimension">Maximum width or height for an uploaded image, to prevent "decompression bomb". Default value: 16384</param>
         /// <returns>A task that represents the asynchronous checking and saving of the uploaded image. If the operation is successful, it returns <see cref="OkObjectResult"/>, otherwise <see cref="BadRequestObjectResult"/></returns>
+        /// <exception cref="ArgumentNullException"><paramref name="imageFile"/> or <paramref name="saveImageFilePath"/> is null</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="imageFileSizeLimit"/> is less than 1, or <paramref name="imageFile"/> size exceeds the limit</exception>
+        /// <exception cref="ArgumentException"><paramref name="saveImageFilePath"/> is an invalid path relative to <see cref="IWebHostEnvironment.WebRootPath"/></exception>
         public async Task<IActionResult> UploadImage(IFormFile imageFile, string saveImageFilePath,
-            long imageFileSizeLimit = 2048000)
+            long imageFileSizeLimit = 2048000, int imageMaxDimension = 16384)
         {
+            ArgumentNullException.ThrowIfNull(imageFile);
+            ArgumentNullException.ThrowIfNull(saveImageFilePath);
+
+            if (imageFileSizeLimit < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(imageFileSizeLimit), string.Format(
+                    CORE.Resources.ValidationStrings.ValueGreaterThanError,
+                    nameof(imageFileSizeLimit), 0));
+            }
+
             try
             {
-                if (!(imageFile.Length > 0) && imageFile.Length > imageFileSizeLimit)
+                if (!imageFile.Length.IsInRange(1, imageFileSizeLimit))
                 {
                     throw new ArgumentOutOfRangeException(
-                        string.Format(ValidationStrings.ResourceManager.GetString("UploadFileSizeError"),
+                        string.Format(ValidationStrings.UploadFileSizeError,
                             imageFileSizeLimit.ToFileSize(IntExtensions.SizeUnits.MB)));
                 }
 
-                if (!imageFile.IsImage())
+                if (!imageFile.IsImage(imageMaxDimension))
                 {
-                    throw new FormatException(
-                        ValidationStrings.ResourceManager.GetString("UploadFileFormatError"));
+                    throw new FormatException(ValidationStrings.UploadFileFormatError);
                 }
 
-                var fullSaveFilePath = RootDirectory + saveImageFilePath;
+                var fullSaveFilePath = Path.GetFullPath(Path.Combine(_rootDirectory, saveImageFilePath.TrimStart('\\', '/')));
+
+                var relativePath = Path.GetRelativePath(_rootDirectory, fullSaveFilePath);
+
+                if (Path.IsPathRooted(relativePath) ||
+                    relativePath == ".." ||
+                    relativePath.StartsWith(
+                        ".." + Path.DirectorySeparatorChar,
+                        StringComparison.Ordinal))
+                {
+                    throw new ArgumentException(
+                        ValidationStrings.UploadFilePathError,
+                        nameof(saveImageFilePath));
+                }
+
                 var fullSaveDirectoryPath = Path.GetDirectoryName(fullSaveFilePath);
 
                 if (!Directory.Exists(fullSaveDirectoryPath))
@@ -159,13 +213,13 @@ namespace CoreLib.ASP.Helpers.FileHelpers
             {
                 string message;
 
-                if (ex is ArgumentOutOfRangeException || ex is FormatException)
+                if (ex is ArgumentOutOfRangeException or FormatException)
                 {
                     message = ex.Message;
                 }
                 else
                 {
-                    message = CORE.Resources.ValidationStrings.ResourceManager.GetString("SomethingWentWrong");
+                    message = CORE.Resources.ValidationStrings.SomethingWentWrong;
                 }
 
                 _logger.LogError(ex, "An error has occured while uploading the image.");

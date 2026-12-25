@@ -1,5 +1,6 @@
 #region
 
+using System.Threading.Tasks;
 using CoreLib.ASP.Helpers.CheckHelpers;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -39,12 +40,12 @@ namespace CoreLib.ASP.Filters
             _requiredScore = requiredScore;
         }
 
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        public override async Task OnActionExecutionAsync(ActionExecutingContext context,
+            ActionExecutionDelegate next)
         {
-            CheckGoogleReCaptchaHelper.CheckGoogleReCaptchaAsync(filterContext, _invisible, _requiredScore, _actionName)
-                .Wait();
+            await CheckGoogleReCaptchaHelper.CheckGoogleReCaptchaAsync(context, _invisible, _requiredScore, _actionName);
 
-            base.OnActionExecuting(filterContext);
+            await next();
         }
     }
 }

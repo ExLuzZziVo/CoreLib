@@ -34,7 +34,7 @@ namespace CoreLib.STANDALONE.Helpers.Converters
 
                     break;
                 }
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
                 case DateOnly dateOnly:
                 {
                     result = dateOnly == new DateOnly();

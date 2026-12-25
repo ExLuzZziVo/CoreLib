@@ -22,14 +22,18 @@ namespace CoreLib.ASP.Helpers.ValidationHelpers.Attributes
         /// This validation attribute is used to validate the MIME type of the <see cref="IFormFile"/>
         /// </summary>
         /// <param name="allowedFileTypes">The allowed MIME types</param>
+        /// <exception cref="ArgumentNullException"><paramref name="allowedFileTypes"/> is null</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="allowedFileTypes"/> is empty</exception>
         public FileTypeAttribute(params string[] allowedFileTypes) :
-            base(ValidationStrings.ResourceManager.GetString("FileFormatError"))
+            base(ValidationStrings.FileFormatError)
         {
             ArgumentNullException.ThrowIfNull(allowedFileTypes);
 
             if (allowedFileTypes.Length < 1)
             {
-                throw new ArgumentOutOfRangeException(nameof(allowedFileTypes));
+                throw new ArgumentOutOfRangeException(nameof(allowedFileTypes), string.Format(
+                    CORE.Resources.ValidationStrings.CollectionMinLengthError,
+                    nameof(allowedFileTypes), 1));
             }
 
             AllowedFileTypes = allowedFileTypes;
@@ -62,7 +66,7 @@ namespace CoreLib.ASP.Helpers.ValidationHelpers.Attributes
                 }
 
                 return AllowedFileTypes.Any(ft =>
-                    ft.Contains(file.ContentType, StringComparison.InvariantCultureIgnoreCase))
+                    string.Equals(ft, file.ContentType, StringComparison.InvariantCultureIgnoreCase))
                     ? ValidationResult.Success
                     : new ValidationResult(FormatErrorMessage(validationContext.DisplayName));
             }

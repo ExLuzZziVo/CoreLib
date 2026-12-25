@@ -14,7 +14,7 @@ namespace CoreLib.CORE.Helpers.AssemblyHelpers
     /// <summary>
     /// A class that searches for a type by its name
     /// </summary>
-    public class SearchTypeHelper
+    public partial class SearchTypeHelper
     {
         /// <summary>
         /// List of assemblies to search for
@@ -76,8 +76,7 @@ namespace CoreLib.CORE.Helpers.AssemblyHelpers
         /// <returns>The type that matches the supplied name. If the type is not found, returns null</returns>
         public Type GetTypeToDeserialize(string typeName)
         {
-            var isCollectionRegex = Regex.Match(typeName,
-                @"^(?<gen>[^\[]+)\[\[(?<type>[^\]]*)\](,\[(?<type>[^\]]*)\])*\]$");
+            var isCollectionRegex = CollectionTypeNameRegexInstance.Match(typeName);
 
             foreach (var an in _assemblyNames)
             {
@@ -150,5 +149,27 @@ namespace CoreLib.CORE.Helpers.AssemblyHelpers
 
             return typeName;
         }
+
+        private const string CollectionTypeNamePattern =
+            @"^(?<gen>[^\[]+)\[\[(?<type>[^\]]*)\](,\[(?<type>[^\]]*)\])*\]$";
+
+        private static Regex CollectionTypeNameRegexInstance
+        {
+            get
+            {
+#if NET7_0_OR_GREATER
+                return CollectionTypeNameRegex();
+#else
+                return CollectionTypeNameRegex.Value;
+#endif
+            }
+        }
+
+#if NET7_0_OR_GREATER
+        [GeneratedRegex(CollectionTypeNamePattern, RegexOptions.None, 1000)]
+        private static partial Regex CollectionTypeNameRegex();
+#else
+        private static readonly System.Lazy<Regex> CollectionTypeNameRegex = new System.Lazy<Regex>(() => new Regex(CollectionTypeNamePattern, RegexOptions.Compiled, TimeSpan.FromSeconds(1)));
+#endif
     }
 }

@@ -10,7 +10,7 @@ namespace CoreLib.CORE.Helpers.Converters
     {
         public override string ConvertName(string name)
         {
-            return string.IsNullOrEmpty(name) ? name : name.ToUpper();
+            return string.IsNullOrEmpty(name) ? name : name.ToUpperInvariant();
         }
     }
 }

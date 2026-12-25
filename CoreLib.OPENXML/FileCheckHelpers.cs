@@ -1,8 +1,10 @@
 #region
 
 using System;
+using System.IO;
 using System.IO.Packaging;
 using CoreLib.CORE.Helpers.StringHelpers;
+using CoreLib.CORE.Resources;
 
 #endregion
 
@@ -39,11 +41,19 @@ namespace CoreLib.OPENXML
         /// </summary>
         /// <param name="filePath">Full path to the file</param>
         /// <returns><see cref="DocumentType"/> of the provided file</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="filePath"/> is null or empty or whitespace</exception>
+        /// <exception cref="FileNotFoundException">The file specified in <paramref name="filePath"/> was not found</exception>
         public static DocumentType CheckFileDocumentType(string filePath)
         {
             if (filePath.IsNullOrEmptyOrWhiteSpace())
             {
                 throw new ArgumentNullException(nameof(filePath));
+            }
+
+            if (!File.Exists(filePath))
+            {
+                throw new FileNotFoundException(ValidationStrings.FileNotFoundError,
+                    filePath);
             }
 
             DocumentType documentType;

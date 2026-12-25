@@ -13,26 +13,6 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
     public static class ObjectManipulator
     {
         /// <summary>
-        /// Global lock object
-        /// </summary>
-        public static readonly object Locker = new object();
-
-        // https://stackoverflow.com/a/18939148
-        /// <summary>
-        /// Hex nibble
-        /// </summary>
-        private static readonly byte[] HexNibble =
-        [
-            0x0, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7,
-            0x8, 0x9, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-            0x0, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0x0,
-            0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-            0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-            0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
-            0x0, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF
-        ];
-
-        /// <summary>
         /// Gets all <see cref="DescriptionAttribute"/> values of properties from the specified object
         /// </summary>
         /// <returns>Array of <see cref="DescriptionAttribute"/> values</returns>
@@ -88,11 +68,30 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
             return true;
         }
 
+#if !NET5_0_OR_GREATER
+
+        // https://stackoverflow.com/a/18939148
+        /// <summary>
+        /// Hex nibble
+        /// </summary>
+        private static readonly byte[] HexNibble =
+        [
+            0x0, 0x1, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7,
+            0x8, 0x9, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+            0x0, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF, 0x0,
+            0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+            0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+            0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+            0x0, 0xA, 0xB, 0xC, 0xD, 0xE, 0xF
+        ];
+
         /// <summary>
         /// Converts a hex string to a byte array
         /// </summary>
         /// <param name="hex">Hex string that will be converted to a byte array. Length must be even</param>
         /// <returns>A byte array obtained from a hex string</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="hex"/> is null or empty or whitespace</exception>
+        /// <exception cref="FormatException">The format of <paramref name="hex"/> is invalid</exception>
         public static byte[] GetDataFromHexString(string hex)
         {
             if (hex.IsNullOrEmptyOrWhiteSpace())
@@ -102,7 +101,7 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
 
             if (hex.Length % 2 != 0)
             {
-                throw new ArgumentException("Hex value length must be even", nameof(hex));
+                throw new FormatException("Hex value length must be even");
             }
 
             var data = new byte[hex.Length / 2];
@@ -114,5 +113,7 @@ namespace CoreLib.CORE.Helpers.ObjectHelpers
 
             return data;
         }
+
+#endif
     }
 }

@@ -1,5 +1,6 @@
 ﻿#region
 
+using System;
 using System.Collections.Generic;
 
 #endregion
@@ -20,12 +21,12 @@ namespace CoreLib.CORE.Helpers.StringHelpers
 
         public int Compare(string s1, string s2)
         {
-            if (s1 == null)
+            if (s1 == null && s2 != null)
             {
-                return 0;
+                return -1;
             }
 
-            if (s2 == null)
+            if (s1 == null || s2 == null)
             {
                 return 0;
             }
@@ -82,8 +83,8 @@ namespace CoreLib.CORE.Helpers.StringHelpers
 
                 // If we have collected numbers, compare them numerically.
                 // Otherwise, if we have strings, compare them alphabetically.
-                var str1 = new string(space1);
-                var str2 = new string(space2);
+                var str1 = new string(space1, 0, loc1);
+                var str2 = new string(space2, 0, loc2);
 
                 int result;
 
@@ -95,12 +96,12 @@ namespace CoreLib.CORE.Helpers.StringHelpers
                     }
                     else
                     {
-                        result = str1.CompareTo(str2);
+                        result = string.Compare(str1, str2, StringComparison.Ordinal);
                     }
                 }
                 else
                 {
-                    result = str1.CompareTo(str2);
+                    result = string.Compare(str1, str2, StringComparison.Ordinal);
                 }
 
                 if (result != 0)

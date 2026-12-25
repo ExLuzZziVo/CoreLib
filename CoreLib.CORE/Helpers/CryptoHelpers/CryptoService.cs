@@ -2,12 +2,9 @@
 
 using System;
 using System.IO;
-using System.Reflection;
-using System.Runtime.Serialization.Formatters.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
-using CoreLib.CORE.Helpers.AssemblyHelpers;
 using CoreLib.CORE.Helpers.StringHelpers;
 using CoreLib.CORE.Interfaces;
 
@@ -18,16 +15,24 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
     /// <summary>
     /// A helper class that encrypts/decrypts strings or objects using AES
     /// </summary>
-    public class CryptoService : ICryptoService
+    public class CryptoService: ICryptoService
     {
         protected readonly string Key;
         protected readonly byte[] Salt;
+
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER
+        private const int NONCE_SIZE = 12;
+        private const int TAG_SIZE = 16;
+
+        private byte[] GenerateKey => Rfc2898DeriveBytes.Pbkdf2(Key, Salt, 131072, HashAlgorithmName.SHA512, 32);
+#endif
 
         /// <summary>
         /// A helper class that encrypts/decrypts strings or objects using AES
         /// </summary>
         /// <param name="key">Key</param>
         /// <param name="salt">Salt</param>
+        /// <exception cref="ArgumentNullException"><paramref name="key"/> or <paramref name="salt"/> is null or empty or whitespace</exception>
         public CryptoService(string key, string salt)
         {
             if (key.IsNullOrEmptyOrWhiteSpace())
@@ -49,6 +54,7 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
         /// </summary>
         /// <param name="key">Key</param>
         /// <param name="salt">Salt</param>
+        /// <exception cref="ArgumentNullException"><paramref name="key"/> is null or empty or whitespace, or <paramref name="salt"/> is null or empty</exception>
         public CryptoService(string key, byte[] salt)
         {
             if (key.IsNullOrEmptyOrWhiteSpace())
@@ -72,6 +78,38 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
 
         public virtual string EncryptString(string str)
         {
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER
+            var dataToEncrypt = Encoding.UTF8.GetBytes(str);
+
+            var key = GenerateKey;
+
+            var nonce = new byte[NONCE_SIZE];
+            var encryptedData = new byte[dataToEncrypt.Length];
+            var tag = new byte[TAG_SIZE];
+
+            RandomNumberGenerator.Fill(nonce);
+
+            try
+            {
+                using (var aesGcm = new AesGcm(key, TAG_SIZE))
+                {
+                    aesGcm.Encrypt(nonce, dataToEncrypt, encryptedData, tag);
+                }
+
+                var result = new byte[NONCE_SIZE + encryptedData.Length + TAG_SIZE];
+
+                Buffer.BlockCopy(nonce, 0, result, 0, NONCE_SIZE);
+                Buffer.BlockCopy(encryptedData, 0, result, NONCE_SIZE, encryptedData.Length);
+                Buffer.BlockCopy(tag, 0, result, NONCE_SIZE + encryptedData.Length, TAG_SIZE);
+
+                return Convert.ToBase64String(result);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(dataToEncrypt);
+                CryptographicOperations.ZeroMemory(key);
+            }
+#else
             using (var msEncrypt = new MemoryStream())
             {
                 using (var csEncrypt =
@@ -85,6 +123,7 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
 
                 return Convert.ToBase64String(msEncrypt.ToArray());
             }
+#endif
         }
 
         public virtual Task<string> DecryptStringAsync(string str)
@@ -104,81 +143,54 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
             }
         }
 
-        [Obsolete("Uses BinaryFormatter which is unsafe for object serialization")]
-        public virtual Task EncryptObjectAsync<T>(Stream s, T obj)
-        {
-            return Task.Run(() => EncryptObject(s, obj));
-        }
-
-        [Obsolete("Uses BinaryFormatter which is unsafe for object serialization")]
-        public virtual void EncryptObject<T>(Stream s, T obj)
-        {
-            using (var cs = new CryptoStream(s, CreateEncryptor(s), CryptoStreamMode.Write))
-            {
-                new BinaryFormatter().Serialize(cs, obj);
-            }
-        }
-
-        [Obsolete("Uses BinaryFormatter which is unsafe for object deserialization")]
-        public virtual Task<T> DecryptObjectAsync<T>(Stream s)
-        {
-            return Task.Run(() => DecryptObject<T>(s));
-        }
-
-        [Obsolete("Uses BinaryFormatter which is unsafe for object deserialization")]
-        public virtual T DecryptObject<T>(Stream s)
-        {
 // SYSLIB0041 Temp Solution to migrate
-#if !NETSTANDARD2_0
-            try
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER
+        [Obsolete]
+        private ICryptoTransform CreateLegacyDecryptor(Stream s)
+        {
+            using (var key = new Rfc2898DeriveBytes(Key, Salt))
             {
-#endif
-                using (var cs = new CryptoStream(s, CreateDecryptor(s), CryptoStreamMode.Read))
+                using (var aesAlg = Aes.Create())
                 {
-                    return (T)new BinaryFormatter
-                        { Binder = new SearchAssembliesBinder(Assembly.GetEntryAssembly(), true) }.Deserialize(cs);
-                }
+                    aesAlg.Key = key.GetBytes(aesAlg.KeySize / 8);
+                    aesAlg.IV = ReadByteArray(s);
 
-// SYSLIB0041 Temp Solution to migrate
-#if !NETSTANDARD2_0
-            }
-            catch
-            {
-                using (var cs = new CryptoStream(s, CreateLegacyDecryptor(s), CryptoStreamMode.Read))
-                {
-                    return (T)new BinaryFormatter
-                        { Binder = new SearchAssembliesBinder(Assembly.GetEntryAssembly(), true) }.Deserialize(cs);
+                    return aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
                 }
             }
-#endif
         }
 
+        [Obsolete]
+        private ICryptoTransform CreateLegacyDecryptor_2(Stream s)
+        {
+            using (var aesAlg = Aes.Create())
+            {
+                aesAlg.Key = Rfc2898DeriveBytes.Pbkdf2(Key, Salt, 4096, HashAlgorithmName.SHA512, aesAlg.KeySize / 8);
+                aesAlg.IV = ReadByteArray(s);
+
+                return aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
+            }
+        }
+#else
         /// <summary>
         /// Method that creates AES encryptor
         /// </summary>
         /// <param name="s">Data stream</param>
         /// <returns>AES encryptor</returns>
-        protected virtual ICryptoTransform CreateEncryptor(Stream s)
+        private ICryptoTransform CreateEncryptor(Stream s)
         {
-#if NETSTANDARD2_0
             using (var key = new Rfc2898DeriveBytes(Key, Salt))
             {
-#endif
                 using (var aesAlg = Aes.Create())
                 {
-#if NETSTANDARD2_0
                     aesAlg.Key = key.GetBytes(aesAlg.KeySize / 8);
-#else
-                    aesAlg.Key = Rfc2898DeriveBytes.Pbkdf2(Key, Salt, 4096, HashAlgorithmName.SHA512, aesAlg.KeySize / 8);
-#endif
+
                     s.Write(BitConverter.GetBytes(aesAlg.IV.Length), 0, sizeof(int));
                     s.Write(aesAlg.IV, 0, aesAlg.IV.Length);
 
                     return aesAlg.CreateEncryptor(aesAlg.Key, aesAlg.IV);
                 }
-#if NETSTANDARD2_0
             }
-#endif
         }
 
         /// <summary>
@@ -186,32 +198,7 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
         /// </summary>
         /// <param name="s">Data stream</param>
         /// <returns>AES decryptor</returns>
-        protected virtual ICryptoTransform CreateDecryptor(Stream s)
-        {
-#if NETSTANDARD2_0
-            using (var key = new Rfc2898DeriveBytes(Key, Salt))
-            {
-#endif
-                using (var aesAlg = Aes.Create())
-                {
-#if NETSTANDARD2_0
-                    aesAlg.Key = key.GetBytes(aesAlg.KeySize / 8);
-#else
-                    aesAlg.Key = Rfc2898DeriveBytes.Pbkdf2(Key, Salt, 4096, HashAlgorithmName.SHA512, aesAlg.KeySize / 8);
-#endif
-                    aesAlg.IV = ReadByteArray(s);
-
-                    return aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
-                }
-#if NETSTANDARD2_0
-            }
-#endif
-        }
-
-// SYSLIB0041 Temp Solution to migrate
-#if !NETSTANDARD2_0
-        [Obsolete]
-        private ICryptoTransform CreateLegacyDecryptor(Stream s)
+        private ICryptoTransform CreateDecryptor(Stream s)
         {
             using (var key = new Rfc2898DeriveBytes(Key, Salt))
             {
@@ -270,39 +257,86 @@ namespace CoreLib.CORE.Helpers.CryptoHelpers
         {
             var bytes = Convert.FromBase64String(str);
 
-// SYSLIB0041 Temp Solution to migrate
-#if !NETSTANDARD2_0
+#if NETSTANDARD2_1_OR_GREATER || NETCOREAPP3_0_OR_GREATER
+            // SYSLIB0041 Temp Solution to migrate
             try
             {
-#endif
-                using (var msDecrypt = new MemoryStream(bytes))
+                var key = GenerateKey;
+
+                if (bytes.Length < NONCE_SIZE + TAG_SIZE)
                 {
-                    using (var csDecrypt =
-                           new CryptoStream(msDecrypt, CreateDecryptor(msDecrypt), CryptoStreamMode.Read))
-                    {
-                        using (var srDecrypt = new StreamReader(csDecrypt))
-                        {
-                            return srDecrypt.ReadToEnd();
-                        }
-                    }
+                    throw new CryptographicException("The encrypted data is invalid.");
                 }
 
-// SYSLIB0041 Temp Solution to migrate
-#if !NETSTANDARD2_0
+                var nonce = new byte[NONCE_SIZE];
+                var encryptedData = new byte[bytes.Length - NONCE_SIZE - TAG_SIZE];
+                var tag = new byte[TAG_SIZE];
+
+                Buffer.BlockCopy(bytes, 0, nonce, 0, NONCE_SIZE);
+                Buffer.BlockCopy(bytes, NONCE_SIZE, encryptedData, 0, encryptedData.Length);
+                Buffer.BlockCopy(bytes, NONCE_SIZE + encryptedData.Length, tag, 0, TAG_SIZE);
+
+                var decryptedData = new byte[encryptedData.Length];
+
+                try
+                {
+                    using (var aesGcm = new AesGcm(key, TAG_SIZE))
+                    {
+                        aesGcm.Decrypt(nonce, encryptedData, tag, decryptedData);
+                    }
+
+                    return Encoding.UTF8.GetString(decryptedData);
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(key);
+                    CryptographicOperations.ZeroMemory(decryptedData);
+                }
             }
             catch
             {
-                using (var msDecrypt = new MemoryStream(bytes))
+                try
                 {
-                    using (var csDecrypt =
-#pragma warning disable CS0612
-                           new CryptoStream(msDecrypt, CreateLegacyDecryptor(msDecrypt), CryptoStreamMode.Read))
-#pragma warning restore CS0612
+                    using (var msDecrypt = new MemoryStream(bytes))
                     {
-                        using (var srDecrypt = new StreamReader(csDecrypt))
+                        using (var csDecrypt =
+#pragma warning disable CS0612
+                               new CryptoStream(msDecrypt, CreateLegacyDecryptor_2(msDecrypt), CryptoStreamMode.Read))
+#pragma warning restore CS0612
                         {
-                            return srDecrypt.ReadToEnd();
+                            using (var srDecrypt = new StreamReader(csDecrypt))
+                            {
+                                return srDecrypt.ReadToEnd();
+                            }
                         }
+                    }
+                }
+                catch
+                {
+                    using (var msDecrypt = new MemoryStream(bytes))
+                    {
+                        using (var csDecrypt =
+#pragma warning disable CS0612
+                               new CryptoStream(msDecrypt, CreateLegacyDecryptor(msDecrypt), CryptoStreamMode.Read))
+#pragma warning restore CS0612
+                        {
+                            using (var srDecrypt = new StreamReader(csDecrypt))
+                            {
+                                return srDecrypt.ReadToEnd();
+                            }
+                        }
+                    }
+                }
+            }
+#else
+            using (var msDecrypt = new MemoryStream(bytes))
+            {
+                using (var csDecrypt =
+                       new CryptoStream(msDecrypt, CreateDecryptor(msDecrypt), CryptoStreamMode.Read))
+                {
+                    using (var srDecrypt = new StreamReader(csDecrypt))
+                    {
+                        return srDecrypt.ReadToEnd();
                     }
                 }
             }

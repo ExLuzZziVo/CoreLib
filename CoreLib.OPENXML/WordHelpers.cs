@@ -2,8 +2,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using CoreLib.CORE.Helpers.StringHelpers;
+using CoreLib.CORE.Resources;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -20,10 +22,28 @@ namespace CoreLib.OPENXML
         /// </summary>
         /// <param name="docFullPath">Full path to OpenXML Word document</param>
         /// <param name="findReplaceDictionary">Dictionary, where the key is the text to be replaced with a value</param>
+        /// <exception cref="ArgumentNullException"><paramref name="docFullPath"/> is null or empty or whitespace, or <paramref name="findReplaceDictionary"/> is null</exception>
+        /// <exception cref="FileNotFoundException">The file specified in <paramref name="docFullPath"/> was not found</exception>
         public static void FindAndReplaceTextInWordDocument(string docFullPath,
             IDictionary<string, string> findReplaceDictionary)
         {
-            if (findReplaceDictionary.Count == 0)
+            if (docFullPath.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(docFullPath));
+            }
+
+            if (!File.Exists(docFullPath))
+            {
+                throw new FileNotFoundException(ValidationStrings.FileNotFoundError,
+                    docFullPath);
+            }
+
+            if (findReplaceDictionary == null)
+            {
+                throw new ArgumentNullException(nameof(findReplaceDictionary));
+            }
+
+            if (findReplaceDictionary.Count < 1)
             {
                 return;
             }
@@ -52,8 +72,26 @@ namespace CoreLib.OPENXML
         /// </summary>
         /// <param name="docFullPath">Full path to OpenXML Word document</param>
         /// <param name="findText">Sequence with text values to be bolded</param>
+        /// <exception cref="ArgumentNullException"><paramref name="docFullPath"/> is null or empty or whitespace, or <paramref name="findText"/> is null</exception>
+        /// <exception cref="FileNotFoundException">The file specified in <paramref name="docFullPath"/> was not found</exception>
         public static void FindAndSetBoldTextInWordDocument(string docFullPath, IEnumerable<string> findText)
         {
+            if (docFullPath.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(docFullPath));
+            }
+
+            if (!File.Exists(docFullPath))
+            {
+                throw new FileNotFoundException(ValidationStrings.FileNotFoundError,
+                    docFullPath);
+            }
+
+            if (findText == null)
+            {
+                throw new ArgumentNullException(nameof(findText));
+            }
+
             if (!findText.Any())
             {
                 return;
@@ -91,6 +129,8 @@ namespace CoreLib.OPENXML
 
                 if (txt != null)
                 {
+                    run.RunProperties ??= new RunProperties();
+
                     if (txt.Text.Contains(text) && txt.Text != text)
                     {
                         var indexOfText = txt.Text.IndexOf(text);

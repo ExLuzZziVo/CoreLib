@@ -167,4 +167,7 @@
     <data name="StringLengthError" xml:space="preserve">
         <value>Field '{0}' must contain {1} characters</value>
     </data>
+    <data name="NoDataToProcessError" xml:space="preserve">
+        <value>There is no data to process</value>
+    </data>
 </root>

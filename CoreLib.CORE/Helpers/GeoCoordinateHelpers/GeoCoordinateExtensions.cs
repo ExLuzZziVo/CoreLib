@@ -25,6 +25,7 @@ namespace CoreLib.CORE.Helpers.GeoCoordinateHelpers
         /// <param name="fromGeoCoordinate">First geographical coordinate</param>
         /// <param name="toGeoCoordinate">Second geographical coordinate</param>
         /// <returns>Destination in meters between two geographical coordinates</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="fromGeoCoordinate"/> or <paramref name="toGeoCoordinate"/> is null</exception>
         public static double DistanceTo(this GeoCoordinate fromGeoCoordinate, GeoCoordinate toGeoCoordinate)
         {
             if (fromGeoCoordinate == null)

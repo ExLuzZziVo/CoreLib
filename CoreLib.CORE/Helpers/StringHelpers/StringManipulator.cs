@@ -1,8 +1,7 @@
 ﻿#region
 
 using System.Collections.Generic;
-using System.Linq;
-using CoreLib.CORE.Helpers.IntHelpers;
+using System.Text;
 
 #endregion
 
@@ -57,108 +56,70 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <returns>Formatted string</returns>
         public static string FormatText(this string source)
         {
-            var result = source.TrimWholeString();
-
-            // Removes unneeded quotes (", ', `) from source string
-            string processQuotes(string str, char quote)
+            if (string.IsNullOrEmpty(source))
             {
-                var strArray = str.Split(quote);
+                return string.Empty;
+            }
 
-                strArray = strArray.Where((item, index) =>
-                    !item.IsNullOrEmptyOrWhiteSpace() || index == 0 || index == strArray.Length - 1).ToArray();
+            var builder = new StringBuilder(source.TrimWholeString());
 
-                if (strArray.Length != 2)
+            var openedPairs = new Dictionary<char, Stack<int>>(6)
+            {
+                { '«', new Stack<int>() },
+                { '‘', new Stack<int>() },
+                { '<', new Stack<int>() },
+                { '(', new Stack<int>() },
+                { '[', new Stack<int>() },
+                { '{', new Stack<int>() }
+            };
+
+            var closingPairs = new Dictionary<char, char>(6)
+            {
+                { '»', '«' },
+                { '’', '‘' },
+                { '>', '<' },
+                { ')', '(' },
+                { ']', '[' },
+                { '}', '{' }
+            };
+
+            for (var i = 0; i < builder.Length; i++)
+            {
+                var ch = builder[i];
+
+                if (closingPairs.TryGetValue(ch, out var openingChar))
                 {
-                    for (var i = 0; i < strArray.Length; i++)
+                    var pairPositions = openedPairs[openingChar];
+
+                    if (pairPositions.Count == 0)
                     {
-                        if (!i.IsEven())
-                        {
-                            strArray[i] = quote + strArray[i].Trim() + quote;
-                        }
+                        builder[i] = ' ';
+                    }
+                    else
+                    {
+                        pairPositions.Pop();
                     }
                 }
-
-                return string.Join(" ", strArray);
-            }
-
-            // Removes special symbols without its pair ( [], (), {}, <>, «» ). Symbol pairs must be processed before the PunctuationDictionary is used to add or remove extra spaces
-            string processSymbolPairs(string str, char fCh, char sCh)
-            {
-                var res = string.Empty;
-
-                var openedPairs = new List<int>(str.Length);
-
-                foreach (var ch in str)
+                else if (openedPairs.TryGetValue(ch, out var pairPositions))
                 {
-                    if (ch == sCh)
-                    {
-                        if (openedPairs.Count == 0)
-                        {
-                            continue;
-                        }
-
-                        openedPairs.RemoveAt(openedPairs.Count - 1);
-                    }
-                    else if (ch == fCh)
-                    {
-                        openedPairs.Add(res.Length);
-                    }
-
-                    res += ch;
+                    pairPositions.Push(i);
                 }
+            }
 
-                foreach (var p in openedPairs)
+            foreach (var pairPositions in openedPairs.Values)
+            {
+                while (pairPositions.Count > 0)
                 {
-                    res = res.Remove(p, 1);
+                    builder[pairPositions.Pop()] = ' ';
                 }
-
-                return res.TrimEnd(fCh);
-            }
-
-            if (result.Contains("«") || result.Contains("»"))
-            {
-                result = processSymbolPairs(result, '«', '»');
-            }
-
-            if (result.Contains("<") || result.Contains(">"))
-            {
-                result = processSymbolPairs(result, '«', '»');
-            }
-
-            if (result.Contains("(") || result.Contains(")"))
-            {
-                result = processSymbolPairs(result, '(', ')');
-            }
-
-            if (result.Contains("[") || result.Contains("]"))
-            {
-                result = processSymbolPairs(result, '[', ']');
-            }
-
-            if (result.Contains("{") || result.Contains("}"))
-            {
-                result = processSymbolPairs(result, '{', '}');
             }
 
             foreach (var e in PunctuationDictionary)
             {
-                result = result.Replace(e.Key, e.Value);
+                builder.Replace(e.Key, e.Value);
             }
 
-            if (result.Contains("\""))
-            {
-                result = processQuotes(result, '"');
-            }
-
-            if (result.Contains("'"))
-            {
-                result = processQuotes(result, '\'');
-            }
-
-            if (result.Contains("`"))
-            {
-                result = processQuotes(result, '`');
-            }
+            var result = QuotePairsProcessor.Process(builder.ToString());
 
             return result.TrimWholeString();
         }

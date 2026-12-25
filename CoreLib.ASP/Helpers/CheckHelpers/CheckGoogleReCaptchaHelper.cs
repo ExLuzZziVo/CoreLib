@@ -1,11 +1,14 @@
 #region
 
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
 using CoreLib.ASP.Resources;
 using CoreLib.ASP.Types;
+using CoreLib.CORE.Helpers.ObjectHelpers;
 using CoreLib.CORE.Helpers.StringHelpers;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -51,12 +54,22 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
         /// <param name="requiredScore">Required ReCaptchaV3 score to pass the validation. Default value: null</param>
         /// <param name="actionName">RecaptchaV3 action name</param>
         /// <returns>A task that represents the asynchronous validation of ReCaptcha. If validation was failed, it adds a model error to <see cref="filterContext"/> model state</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="filterContext"/> is null, or when ReCaptchaV3 is used, and <paramref name="requiredScore"/> is null or empty or whitespace</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="requiredScore"/> is not in the range 0.1-1</exception>
+        /// <exception cref="InvalidOperationException">The request content is not of a form content type</exception>
         /// <remarks>
         /// The form sent to the server must contain the key 'g-recaptcha-response' or 'g-recaptcha-response-v3'. Also, the application configuration file must contain the values 'GoogleReCaptchaV2', 'GoogleReCaptchaV2Invisible' or 'GoogleReCaptchaV3' with a secret key
         /// </remarks>
-        internal static async Task CheckGoogleReCaptchaAsync(ActionContext filterContext, bool invisibleV2 = false,
+        public static async Task CheckGoogleReCaptchaAsync(ActionContext filterContext, bool invisibleV2 = false,
             float? requiredScore = null, string actionName = null)
         {
+            ArgumentNullException.ThrowIfNull(filterContext);
+
+            if (!filterContext.HttpContext.Request.HasFormContentType)
+            {
+                throw new InvalidOperationException("CAPTCHA verification is supported only for form content type.");
+            }
+
             var reCaptchaResponse = string.Empty;
             var reCaptchaV3 = false;
 
@@ -83,14 +96,14 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
                 return;
             }
 
-            var configuration = filterContext.HttpContext.RequestServices.GetService<IConfiguration>();
+            var configuration = filterContext.HttpContext.RequestServices.GetRequiredService<IConfiguration>();
 
             var reCaptchaSecret =
                 configuration.GetValue<string>(
                     $"GoogleReCaptchaV{(reCaptchaV3 ? "3" : invisibleV2 ? "2Invisible" : "2")}:SecretKey");
 
             var checkGoogleReCaptchaHelper =
-                filterContext.HttpContext.RequestServices.GetService<ICheckGoogleReCaptchaHelper>();
+                filterContext.HttpContext.RequestServices.GetRequiredService<ICheckGoogleReCaptchaHelper>();
 
             if (reCaptchaV3)
             {
@@ -116,7 +129,7 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
         private static void AddReCaptchaValidationError(ActionContext filterContext)
         {
             filterContext.ModelState.AddModelError(string.Empty,
-                ValidationStrings.ResourceManager.GetString("CaptchaValidationError"));
+                ValidationStrings.CaptchaValidationError);
         }
 
         /// <summary>
@@ -135,9 +148,11 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
                 throw new ArgumentNullException(nameof(reCaptchaSecret));
             }
 
-            if (requiredScore != null && (requiredScore < 0.1 || requiredScore > 1))
+            if (requiredScore != null && !requiredScore.Value.IsInRange(0.1f, 1f))
             {
-                throw new ArgumentOutOfRangeException(nameof(requiredScore));
+                throw new ArgumentOutOfRangeException(nameof(requiredScore), string.Format(CultureInfo.InvariantCulture,
+                    CORE.Resources.ValidationStrings.DigitRangeValuesError,
+                    nameof(requiredScore), 0.1, 1));
             }
 
             if (reCaptchaResponse.IsNullOrEmptyOrWhiteSpace())
@@ -147,16 +162,24 @@ namespace CoreLib.ASP.Helpers.CheckHelpers
 
             string jsonResponse;
 
-            using (var response = await _httpClient
-                       .GetAsync(
-                           $"https://www.google.com/recaptcha/api/siteverify?secret={reCaptchaSecret}&response={reCaptchaResponse}"))
+            var requestParameters = new Dictionary<string, string>(2)
             {
-                if (!response.IsSuccessStatusCode)
-                {
-                    return false;
-                }
+                {"secret", reCaptchaSecret},
+                {"response", reCaptchaResponse}
+            };
 
-                jsonResponse = await response.Content.ReadAsStringAsync();
+            using (var requestContent = new FormUrlEncodedContent(requestParameters))
+            {
+                using (var response = await _httpClient
+                           .PostAsync("https://www.google.com/recaptcha/api/siteverify", requestContent))
+                {
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        return false;
+                    }
+
+                    jsonResponse = await response.Content.ReadAsStringAsync();
+                }
             }
 
             var reCaptchaResponseResult = JsonSerializer.Deserialize<GoogleReCaptchaResponse>(jsonResponse, ResponseJsonSerializerOptions);

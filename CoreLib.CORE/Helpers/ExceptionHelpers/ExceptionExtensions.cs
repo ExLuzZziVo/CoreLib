@@ -14,6 +14,7 @@ namespace CoreLib.CORE.Helpers.ExceptionHelpers
         /// </summary>
         /// <param name="ex">Exception to process</param>
         /// <returns>List of inner exceptions</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="ex"/> is null</exception>
         public static IEnumerable<Exception> GetAllInnerExceptions(this Exception ex)
         {
             if (ex == null)
@@ -34,6 +35,7 @@ namespace CoreLib.CORE.Helpers.ExceptionHelpers
         /// </summary>
         /// <param name="ex">Exception to process</param>
         /// <returns>Base or last inner exception</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="ex"/> is null</exception>
         public static Exception GetBaseOrLastInnerException(this Exception ex)
         {
             if (ex == null)

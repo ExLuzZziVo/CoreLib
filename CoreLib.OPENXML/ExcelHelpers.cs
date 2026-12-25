@@ -4,7 +4,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using CoreLib.CORE.Helpers.StringHelpers;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Spreadsheet;
@@ -16,66 +15,89 @@ namespace CoreLib.OPENXML
     public static class ExcelHelpers
     {
         private const string IgnoreAutoSizing = nameof(IgnoreAutoSizing);
+        private const int MaxExcelColumnNumber = 16384;
 
         /// <summary>
         /// Gets all cells from the specified row
         /// </summary>
         /// <param name="row">Target row</param>
         /// <returns>A sequence of cells in a specified row</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="row"/> is null</exception>
+        /// <exception cref="ArgumentException">Cells must be ordered by column reference</exception>
         public static IEnumerable<Cell> GetRowCells(this Row row)
         {
-            var currentCount = 0;
-
-            foreach (var cell in
-                     row.Descendants<Cell>())
+            if (row == null)
             {
-                var columnName = GetColumnName(cell.CellReference);
+                throw new ArgumentNullException(nameof(row));
+            }
 
-                var currentColumnIndex = ConvertColumnNameToNumber(columnName);
+            var nextColumnIndex = 0;
 
-                for (; currentCount < currentColumnIndex; currentCount++)
+            foreach (var cell in row.Descendants<Cell>())
+            {
+                var currentColumnIndex = GetColumnIndex(cell.CellReference);
+
+                if (currentColumnIndex < nextColumnIndex)
+                {
+                    throw new ArgumentException("Cells must be ordered by column reference.", nameof(row));
+                }
+
+                for (; nextColumnIndex < currentColumnIndex; nextColumnIndex++)
                 {
                     yield return new Cell();
                 }
 
                 yield return cell;
 
-                currentCount++;
+                nextColumnIndex = currentColumnIndex + 1;
             }
         }
 
         /// <summary>
-        /// Gets the name of the column using the specified cell reference
+        /// Gets the zero-based column index from a cell reference
         /// </summary>
         /// <param name="cellReference">Cell reference</param>
-        /// <returns>Cell column name</returns>
-        private static string GetColumnName(string cellReference)
+        /// <returns>Zero-based column index</returns>
+        /// <exception cref="FormatException">The format of <paramref name="cellReference"/> is invalid</exception>
+        /// <exception cref="ArgumentOutOfRangeException">Cell reference column is outside the Excel worksheet limits</exception>
+        private static int GetColumnIndex(string cellReference)
         {
-            var regex = new Regex("[A-Za-z]+");
-            var match = regex.Match(cellReference);
-
-            return match.Value;
-        }
-
-        /// <summary>
-        /// Converts a column name to a number
-        /// </summary>
-        /// <param name="columnName">Column name</param>
-        /// <returns>Column number</returns>
-        private static int ConvertColumnNameToNumber(string columnName)
-        {
-            var alpha = new Regex("^[A-Z]+$");
-
-            if (!alpha.IsMatch(columnName))
+            if (string.IsNullOrEmpty(cellReference))
             {
-                throw new ArgumentException();
+                throw new FormatException("Cell reference must contain a column and row.");
             }
 
-            var colLetters = columnName.ToCharArray();
-            Array.Reverse(colLetters);
+            var columnIndex = 0;
+            var currentPosition = 0;
 
-            return colLetters.Select((letter, i) => i == 0 ? letter - 65 : letter - 64)
-                .Select((current, i) => current * (int)Math.Pow(26, i)).Sum();
+            while (currentPosition < cellReference.Length)
+            {
+                var character = char.ToUpperInvariant(cellReference[currentPosition]);
+
+                if (character is < 'A' or > 'Z')
+                {
+                    break;
+                }
+
+                var digit = character - 'A' + 1;
+
+                columnIndex = columnIndex * 26 + digit;
+
+                if (columnIndex > MaxExcelColumnNumber)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(cellReference),
+                        "Cell reference column is outside the Excel worksheet limits.");
+                }
+
+                currentPosition++;
+            }
+
+            if (currentPosition == 0)
+            {
+                throw new FormatException("Cell reference doesn't contain a column name.");
+            }
+
+            return columnIndex - 1;
         }
 
         /// <summary>
@@ -99,17 +121,24 @@ namespace CoreLib.OPENXML
         /// Tries to automatically resize columns on a sheet
         /// </summary>
         /// <param name="sheetData">Sheet to resize</param>
+        /// <param name="sharedStringTable">Shared string table used by the sheet, if any</param>
         /// <returns>Resized columns</returns>
-        public static Columns AutoSize(SheetData sheetData)
+        /// <exception cref="ArgumentNullException"><paramref name="sheetData"/> is null</exception>
+        public static Columns AutoSize(SheetData sheetData, SharedStringTable sharedStringTable = null)
         {
-            var maxColWidth = GetMaxCharacterWidth(sheetData);
+            if (sheetData == null)
+            {
+                throw new ArgumentNullException(nameof(sheetData));
+            }
+
+            var maxColWidth = GetMaxCharacterWidth(sheetData, sharedStringTable);
             var columns = new Columns();
             const double maxWidth = 8D;
 
             foreach (var item in maxColWidth)
             {
                 var width = Math.Truncate(((item.Value + 4) * maxWidth + 5) / maxWidth * 256) / 256;
-                var pixels = Math.Truncate(((256 * width + Math.Truncate(128 / maxWidth)) / 256) * maxWidth);
+                var pixels = Math.Truncate((256 * width + Math.Truncate(128 / maxWidth)) / 256 * maxWidth);
                 var characterWidth = Math.Truncate((pixels - 5) / maxWidth * 100 + 0.5) / 100;
 
                 var col = new Column
@@ -131,8 +160,10 @@ namespace CoreLib.OPENXML
         /// Calculates the maximum text size of a cell in each row
         /// </summary>
         /// <param name="sheetData">A sheet to get column sizes</param>
+        /// <param name="sharedStringTable">Shared string table used by the sheet, if any</param>
         /// <returns>A dictionary where the key is the column index and the value is the calculated text size</returns>
-        private static Dictionary<int, int> GetMaxCharacterWidth(OpenXmlElement sheetData)
+        private static Dictionary<int, int> GetMaxCharacterWidth(OpenXmlElement sheetData,
+            SharedStringTable sharedStringTable)
         {
             var maxColWidth = new Dictionary<int, int>();
             var rows = sheetData.Elements<Row>();
@@ -158,9 +189,12 @@ namespace CoreLib.OPENXML
                     }
                     else
                     {
-                        var cellValue = cell.CellValue == null
-                            ? (cell.FirstChild is InlineString str ? str.Text?.Text ?? string.Empty : string.Empty)
-                            : cell.CellValue.InnerText;
+                        var cellValue = cell.DataType != null && cell.DataType == CellValues.SharedString &&
+                                        sharedStringTable != null
+                            ? cell.GetCellValue(sharedStringTable)
+                            : cell.CellValue == null
+                                ? cell.FirstChild is InlineString str ? str.Text?.Text ?? string.Empty : string.Empty
+                                : cell.CellValue.InnerText;
 
                         cellTextLength = cellValue.Length;
 
@@ -186,10 +220,8 @@ namespace CoreLib.OPENXML
                         }
                     }
 
-                    if (maxColWidth.ContainsKey(i))
+                    if (maxColWidth.TryGetValue(i, out var current))
                     {
-                        var current = maxColWidth[i];
-
                         if (cellTextLength > current)
                         {
                             maxColWidth[i] = cellTextLength;
@@ -342,11 +374,27 @@ namespace CoreLib.OPENXML
         /// <param name="cell">Target cell</param>
         /// <param name="sst">Table of string values of cells</param>
         /// <returns>The string value of the specified cell</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="cell"/> or <paramref name="sst"/> is null</exception>
         public static string GetCellValue(this Cell cell, SharedStringTable sst)
         {
+            if (cell == null)
+            {
+                throw new ArgumentNullException(nameof(cell));
+            }
+
+            if (sst == null)
+            {
+                throw new ArgumentNullException(nameof(sst));
+            }
+
             if (cell.DataType != null && cell.DataType == CellValues.SharedString)
             {
-                var ssid = int.Parse(cell.CellValue.Text);
+                if (cell.CellValue == null ||
+                    !int.TryParse(cell.CellValue.Text, out var ssid) ||
+                    ssid < 0 || ssid >= sst.ChildElements.Count)
+                {
+                    return string.Empty;
+                }
 
                 return sst.ChildElements[ssid].InnerText.TrimWholeString();
             }
@@ -359,14 +407,22 @@ namespace CoreLib.OPENXML
         /// </summary>
         /// <param name="columnIndex">Column index</param>
         /// <returns>The name of the column</returns>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="columnIndex"/> is less than 0</exception>
         public static string GetCellColumnName(int columnIndex)
         {
-            var dividend = columnIndex;
+            if (columnIndex < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(columnIndex), string.Format(
+                    CORE.Resources.ValidationStrings.ValueGreaterThanOrEqualError,
+                    nameof(columnIndex), 0));
+            }
+
+            var dividend = columnIndex + 1;
             var columnName = string.Empty;
 
             while (dividend > 0)
             {
-                var modulo = dividend % 26;
+                var modulo = (dividend - 1) % 26;
                 columnName = Convert.ToChar(65 + modulo) + columnName;
                 dividend = (dividend - modulo) / 26;
             }

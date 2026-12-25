@@ -1,9 +1,8 @@
 ﻿#region
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
+using System.Text;
 
 #endregion
 
@@ -104,7 +103,7 @@ namespace CoreLib.CORE.Helpers.StringHelpers.Parsers
             { " разъезд ", " рзд. " },
             { " ряды ", " ряды " },
             { " река ", " рек. " },
-            { " реcпублика ", " респ. " },
+            { " республика ", " респ. " },
             { " садовое некоммерческое товарищество ", " СНТ " },
             { " сад ", " сад " },
             { " село ", " с. " },
@@ -295,13 +294,7 @@ namespace CoreLib.CORE.Helpers.StringHelpers.Parsers
                 return string.Empty;
             }
 
-            var result = source.Split(',');
-
-#if NETSTANDARD2_0
-            result = result.Reverse().ToArray();
-#else
-            result.Reverse();
-#endif
+            var result = source.Split(',').Reverse().ToArray();
 
             return string.Join(", ", result).FormatText();
         }
@@ -318,34 +311,27 @@ namespace CoreLib.CORE.Helpers.StringHelpers.Parsers
                 return string.Empty;
             }
 
-            source = source.FormatText().ToUpperAllFirstChars();
+            var result = new StringBuilder(source.FormatText().ToUpperAllFirstChars());
 
             foreach (var e in AddressLongNamesDictionary)
             {
-#if NETSTANDARD2_0
-                source = Regex.Replace(source, e.Key, e.Value, RegexOptions.IgnoreCase);
-                source = Regex.Replace(source, e.Key.Remove(0, 1), e.Value.Remove(0, 1), RegexOptions.IgnoreCase);
-#else
-                source = source.Replace(e.Key, e.Value, StringComparison.OrdinalIgnoreCase);
-                source = source.Replace(e.Key.Remove(0, 1), e.Value.Remove(0, 1), StringComparison.OrdinalIgnoreCase);
-#endif
+                result.ReplaceIgnoreCase(e.Key, e.Value);
+                result.ReplaceIgnoreCase(e.Key.Substring(1), e.Value.Substring(1));
             }
 
             foreach (var e in AddressShortNamesDictionary)
             {
-                source = source.Replace(e.Key, e.Value);
-                source = source.Replace(e.Key.Remove(0, 1), e.Value.Remove(0, 1));
-
-                source = source.Replace(e.Key.Remove(e.Key.Length - 1, 1) + ",",
-                    e.Value.Remove(e.Value.Length - 1, 1) + ",");
+                result.Replace(e.Key, e.Value);
+                result.Replace(e.Key.Substring(1), e.Value.Substring(1));
+                result.Replace(e.Key.Substring(0, e.Key.Length - 1) + ",", e.Value.Substring(0, e.Value.Length - 1) + ",");
             }
 
             foreach (var e in AddressEndingsDictionary)
             {
-                source = source.Replace(e.Key, e.Value);
+                result.Replace(e.Key, e.Value);
             }
 
-            return source.TrimWholeString();
+            return result.ToString().TrimWholeString();
         }
     }
 }

@@ -6,6 +6,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using CoreLib.CORE.Helpers.StringHelpers;
+using CoreLib.CORE.Resources;
 
 #endregion
 
@@ -19,11 +20,19 @@ namespace CoreLib.CORE.Extensions.Compression.Helpers.FileHelpers
         /// <param name="filePath">Path to file</param>
         /// <param name="zipPath">Path to new zip archive. If null, it creates zip archive in the directory where the specified file is located</param>
         /// <returns>Path to new zip archive</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="filePath"/> is null or empty or whitespace</exception>
+        /// <exception cref="FileNotFoundException">The file specified in <paramref name="filePath"/> was not found</exception>
         public static string PackFileToZip(string filePath, string zipPath = null)
         {
             if (filePath.IsNullOrEmptyOrWhiteSpace())
             {
                 throw new ArgumentNullException(nameof(filePath));
+            }
+
+            if (!File.Exists(filePath))
+            {
+                throw new FileNotFoundException(ValidationStrings.FileNotFoundError,
+                    filePath);
             }
 
             if (zipPath.IsNullOrEmptyOrWhiteSpace())
@@ -43,19 +52,44 @@ namespace CoreLib.CORE.Extensions.Compression.Helpers.FileHelpers
         /// <summary>
         /// Packs specified files to zip archive
         /// </summary>
-        /// <param name="filePaths">Paths to files</param>
         /// <param name="zipPath">Path to new zip archive. If null, it creates zip archive in the directory where the first specified file is located</param>
+        /// <param name="filePaths">Paths to files</param>
         /// <returns>Path to new zip archive</returns>
-        public static string PackFilesToZip(IEnumerable<string> filePaths, string zipPath)
+        /// <exception cref="ArgumentNullException"><paramref name="filePaths"/> is null</exception>
+        /// <exception cref="FileNotFoundException">Some files specified in <paramref name="filePaths"/> were not found</exception>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="filePaths"/> is empty</exception>
+        /// <exception cref="ArgumentException">Some of the paths specified in <paramref name="filePaths"/> are null or empty or whitespace</exception>
+        public static string PackFilesToZip(string zipPath, params string[] filePaths)
         {
-            if (!filePaths.Any())
+            if (filePaths == null)
             {
-                throw new ArgumentOutOfRangeException(nameof(filePaths));
+                throw new ArgumentNullException(nameof(filePaths));
+            }
+
+            if (filePaths.Length < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(filePaths), string.Format(
+                    ValidationStrings.CollectionMinLengthError,
+                    nameof(filePaths), 1));
+            }
+
+            foreach (var fp in filePaths)
+            {
+                if (fp.IsNullOrEmptyOrWhiteSpace())
+                {
+                    throw new ArgumentException("One of the specified file paths is empty.", nameof(filePaths));
+                }
+
+                if (!File.Exists(fp))
+                {
+                    throw new FileNotFoundException(ValidationStrings.FileNotFoundError,
+                        fp);
+                }
             }
 
             if (zipPath.IsNullOrEmptyOrWhiteSpace())
             {
-                zipPath = Path.ChangeExtension(filePaths.First(), "zip");
+                zipPath = Path.ChangeExtension(filePaths[0], "zip");
             }
 
             using (var archive = ZipFile.Open(zipPath,
@@ -76,6 +110,8 @@ namespace CoreLib.CORE.Extensions.Compression.Helpers.FileHelpers
         /// <param name="directoryPath">Paths to directory</param>
         /// <param name="zipPath">Path to new zip archive. If null, it creates zip archive in the directory where the specified directory is located</param>
         /// <returns>Path to new zip archive</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="directoryPath"/> is null or empty or whitespace</exception>
+        /// <exception cref="DirectoryNotFoundException">The directory specified in <paramref name="directoryPath"/> was not found</exception>
         public static string PackDirectoryToZip(string directoryPath, string zipPath = null)
         {
             if (directoryPath.IsNullOrEmptyOrWhiteSpace())
@@ -83,12 +119,17 @@ namespace CoreLib.CORE.Extensions.Compression.Helpers.FileHelpers
                 throw new ArgumentNullException(nameof(directoryPath));
             }
 
+            if (!Directory.Exists(directoryPath))
+            {
+                throw new DirectoryNotFoundException("The specified path does not exist.");
+            }
+
             if (zipPath.IsNullOrEmptyOrWhiteSpace())
             {
                 zipPath = $"{directoryPath.TrimEnd('\\', '/')}.zip";
             }
 
-            using (var archive = ZipFile.Open(zipPath,
+            using (var archive = ZipFile.Open(zipPath!,
                        File.Exists(zipPath) ? ZipArchiveMode.Update : ZipArchiveMode.Create))
             {
                 foreach (var fPath in Directory.GetFiles(directoryPath, "*", SearchOption.AllDirectories))
@@ -118,7 +159,10 @@ namespace CoreLib.CORE.Extensions.Compression.Helpers.FileHelpers
             }
 
             if (archive.Mode == ZipArchiveMode.Update &&
-                archive.Entries.Any(e => e.FullName == entryFullName && e.Length == file.Length))
+                archive.Entries.Any(e =>
+                    e.FullName == entryFullName &&
+                    e.Length == file.Length &&
+                    e.LastWriteTime == file.LastWriteTime))
             {
                 return;
             }

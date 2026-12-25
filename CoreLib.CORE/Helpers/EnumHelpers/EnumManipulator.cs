@@ -15,7 +15,7 @@ namespace CoreLib.CORE.Helpers.EnumHelpers
         /// <param name="description">Value of <see cref="DescriptionAttribute"/></param>
         /// <typeparam name="T">Must be enum</typeparam>
         /// <returns>Enum value that has <see cref="DescriptionAttribute"/> with <paramref name="description"/> value</returns>
-        /// <exception cref="InvalidOperationException">Throws if <typeparamref name="T"/> is not enum</exception>
+        /// <exception cref="InvalidOperationException"><typeparamref name="T"/> is not enum</exception>
         public static T GetValueFromDescription<T>(string description)
         {
             var type = typeof(T);

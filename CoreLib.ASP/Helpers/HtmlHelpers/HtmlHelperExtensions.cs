@@ -37,9 +37,12 @@ namespace CoreLib.ASP.Helpers.HtmlHelpers
         /// <param name="action">Action name</param>
         /// <param name="routeValues">Action route values. Default value: null</param>
         /// <returns>Returns 'active' if the specified controller action is currently displayed. Otherwise returns null</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="html"/> is null</exception>
         public static string IsActive(this IHtmlHelper html, string controller, string action,
             object routeValues = null)
         {
+            ArgumentNullException.ThrowIfNull(html);
+
             var routeData = html.ViewContext.RouteData;
 
             if (!CheckRouteData(html, routeData, routeValues))
@@ -84,9 +87,12 @@ namespace CoreLib.ASP.Helpers.HtmlHelpers
         /// <param name="startsWithComparison">Compare only page names, ignoring <paramref name="routeValues"/>. Default value: false</param>
         /// <param name="routeValues">Page route values. Default value: null</param>
         /// <returns>Returns 'active' if the specified page is currently displayed. Otherwise returns null</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="html"/> is null</exception>
         public static string IsPageActive(this IHtmlHelper html, string page, bool startsWithComparison = false,
             object routeValues = null)
         {
+            ArgumentNullException.ThrowIfNull(html);
+
             var routeData = html.ViewContext.RouteData;
 
             if (!CheckRouteData(html, routeData, routeValues))

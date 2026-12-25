@@ -18,6 +18,7 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <param name="patronymic">Отчество</param>
         /// <param name="gender">Пол. True - мужской, False - женский, Null - автоматическое определение. По умолчанию: Null</param>
         /// <returns>ФИО, склоненное по всем падежам в виде массива строк с размерностью 6 (кол-во падежей)</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="surname"/> or <paramref name="name"/> is null or empty or whitespace</exception>
         public static string[] GenerateFullNameCases(string surname,
             string name, string patronymic, bool? gender = null)
         {
@@ -33,12 +34,18 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <param name="patronymic">Отчество</param>
         /// <param name="gender">Пол</param>
         /// <returns>ФИО, склоненное по всем падежам в виде массива строк с размерностью 6 (кол-во падежей)</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="surname"/> or <paramref name="name"/> is null or empty or whitespace</exception>
         public static string[] GenerateFullNameCases(string surname,
             string name, string patronymic, Gender gender)
         {
-            if (surname.IsNullOrEmptyOrWhiteSpace() || name.IsNullOrEmptyOrWhiteSpace())
+            if (surname.IsNullOrEmptyOrWhiteSpace())
             {
-                throw new NullReferenceException("Surname and Name are required!");
+                throw new ArgumentNullException(nameof(surname));
+            }
+
+            if (name.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(name));
             }
 
             surname = surname.ToUpperAllFirstChars();
@@ -76,6 +83,7 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <param name="patronymic">Отчество</param>
         /// <param name="gender">Пол. True - мужской, False - женский, Null - автоматическое определение. По умолчанию: Null</param>
         /// <returns>Сокращенное ФИО, склоненное по всем падежам в виде массива строк с размерностью 6 (кол-во падежей)</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="surname"/> or <paramref name="name"/> is null or empty or whitespace</exception>
         public static string[] GenerateShortNameCases(string surname,
             string name, string patronymic, bool? gender = null)
         {
@@ -91,12 +99,18 @@ namespace CoreLib.CORE.Helpers.StringHelpers
         /// <param name="patronymic">Отчество</param>
         /// <param name="gender">Пол</param>
         /// <returns>Сокращенное ФИО, склоненное по всем падежам в виде массива строк с размерностью 6 (кол-во падежей)</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="surname"/> or <paramref name="name"/> is null or empty or whitespace</exception>
         public static string[] GenerateShortNameCases(string surname,
             string name, string patronymic, Gender gender)
         {
-            if (surname.IsNullOrEmptyOrWhiteSpace() || name.IsNullOrEmptyOrWhiteSpace())
+            if (surname.IsNullOrEmptyOrWhiteSpace())
             {
-                throw new NullReferenceException("Surname and Name are required!");
+                throw new ArgumentNullException(nameof(surname));
+            }
+
+            if (name.IsNullOrEmptyOrWhiteSpace())
+            {
+                throw new ArgumentNullException(nameof(name));
             }
 
             surname =

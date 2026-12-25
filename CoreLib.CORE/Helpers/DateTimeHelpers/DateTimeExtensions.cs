@@ -27,7 +27,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return dateTime >= startDate && dateTime <= endDate;
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Checks if <see cref="DateOnly"/> belongs to period
         /// </summary>
@@ -74,7 +74,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return new DateTime(dateTime.Year, dateTime.Month, 1);
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets a first day of month of the provided <see cref="DateOnly"/>
         /// </summary>
@@ -96,7 +96,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return dateTime.GetFirstDayOfMonth().AddMonths(1).AddDays(-1);
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets a last day of month of the provided <see cref="DateOnly"/>
         /// </summary>
@@ -119,7 +119,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
 			return dateTime.IsNullOrDefault();
 		}
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
 		/// <summary>
 		/// Checks if <see cref="DateOnly"/> is null or equals new <see cref="DateOnly"/>
 		/// </summary>
@@ -153,7 +153,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return (dateTime.Month + 2) / 3;
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets a quarter of the provided <see cref="DateOnly"/>
         /// </summary>
@@ -175,7 +175,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return (dateTime.AddMonths(3).Month + 2) / 3;
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets a financial quarter of the provided <see cref="DateOnly"/>
         /// </summary>
@@ -215,6 +215,8 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
         /// <returns>First day of the week that belongs to provided <see cref="DateTime"/></returns>
         public static DateTime GetFirstDayOfWeek(this DateTime dayInWeek, CultureInfo cultureInfo)
         {
+            cultureInfo ??= CultureInfo.CurrentCulture;
+
             var firstDayCultureInWeek = cultureInfo.DateTimeFormat.FirstDayOfWeek;
             var firstDayInWeek = dayInWeek.Date;
 
@@ -226,7 +228,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return firstDayInWeek;
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets the first day of the week that belongs to provided <see cref="DateOnly"/> using <see cref="CultureInfo.CurrentCulture"/>
         /// </summary>
@@ -245,6 +247,8 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
         /// <returns>First day of the week that belongs to provided <see cref="DateOnly"/></returns>
         public static DateOnly GetFirstDayOfWeek(this DateOnly dayInWeek, CultureInfo cultureInfo)
         {
+            cultureInfo ??= CultureInfo.CurrentCulture;
+
             var firstDayCultureInWeek = cultureInfo.DateTimeFormat.FirstDayOfWeek;
             var firstDayInWeek = dayInWeek;
 
@@ -278,7 +282,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return GetFirstDayOfWeek(dayInWeek, cultureInfo).AddDays(6);
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets the last day of the week that belongs to provided <see cref="DateOnly"/> using <see cref="CultureInfo.CurrentCulture"/>
         /// </summary>
@@ -326,13 +330,13 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
 
             while (result.DayOfWeek != dayOfWeek)
             {
-                result = dayInWeek.AddDays(1);
+                result = result.AddDays(1);
             }
 
             return result;
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Gets the <see cref="DateOnly"/> that represents provided <see cref="DayOfWeek"/> that belongs to provided <see cref="DateOnly"/> using <see cref="CultureInfo.CurrentCulture"/>
         /// </summary>
@@ -376,7 +380,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             return new DateTime(date.Ticks - date.Ticks % ticks, date.Kind);
         }
 
-#if !NETSTANDARD2_0
+#if NET6_0_OR_GREATER
         /// <summary>
         /// Converts <see cref="DateTime"/> to <see cref="DateOnly"/>
         /// </summary>
@@ -413,6 +417,16 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
             DateTimeOffset dateTimeOffset = dateTime;
 
             return dateTimeOffset.ToUnixTimeMilliseconds();
+        }
+
+        /// <summary>
+        /// Checks if provided <see cref="TimeSpan"/> is within a single day
+        /// </summary>
+        /// <param name="timeSpan">The time to check</param>
+        /// <returns>True if provided <see cref="TimeSpan"/> is within a single day</returns>
+        public static bool IsWithinDay(this TimeSpan timeSpan)
+        {
+            return timeSpan >= TimeSpan.Zero && timeSpan < TimeSpan.FromDays(1);
         }
     }
 }

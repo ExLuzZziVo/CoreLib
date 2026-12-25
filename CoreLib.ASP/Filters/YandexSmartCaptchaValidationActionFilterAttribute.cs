@@ -1,5 +1,6 @@
 #region
 
+using System.Threading.Tasks;
 using CoreLib.ASP.Helpers.CheckHelpers;
 using Microsoft.AspNetCore.Mvc.Filters;
 
@@ -26,11 +27,12 @@ namespace CoreLib.ASP.Filters
             _appendUserIp = appendUserIp;
         }
 
-        public override void OnActionExecuting(ActionExecutingContext filterContext)
+        public override async Task OnActionExecutionAsync(ActionExecutingContext context,
+            ActionExecutionDelegate next)
         {
-            CheckYandexSmartCaptchaHelper.CheckYandexSmartCaptchaAsync(filterContext, _appendUserIp).Wait();
+            await CheckYandexSmartCaptchaHelper.CheckYandexSmartCaptchaAsync(context, _appendUserIp);
 
-            base.OnActionExecuting(filterContext);
+            await next();
         }
     }
 }

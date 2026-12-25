@@ -17,6 +17,7 @@ namespace CoreLib.CORE.Helpers.FileHelpers.Generators
         /// <param name="folderName">Folder name</param>
         /// <param name="createFolder">Create directory with new name or just return full path of it</param>
         /// <returns>Full path with new directory name</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="pathToNewFolderRoot"/> is null or empty or whitespace</exception>
         public static string GenerateNewFolderName(string pathToNewFolderRoot, string folderName,
             bool createFolder = true)
         {
@@ -25,11 +26,9 @@ namespace CoreLib.CORE.Helpers.FileHelpers.Generators
                 throw new ArgumentNullException(nameof(pathToNewFolderRoot));
             }
 
-            if (!Directory.Exists(
-                    $"{pathToNewFolderRoot}"))
+            if (!Directory.Exists(pathToNewFolderRoot))
             {
-                Directory.CreateDirectory(
-                    $"{pathToNewFolderRoot}");
+                Directory.CreateDirectory(pathToNewFolderRoot);
             }
 
             var fullPath = Path.Combine(pathToNewFolderRoot,
@@ -38,12 +37,12 @@ namespace CoreLib.CORE.Helpers.FileHelpers.Generators
             if (Directory.Exists(fullPath))
             {
                 var i = 1;
-                fullPath = Path.Combine($"{pathToNewFolderRoot}", $"{folderName}[{i}]");
+                fullPath = Path.Combine(pathToNewFolderRoot, $"{folderName}[{i}]");
 
                 while (Directory.Exists(fullPath))
                 {
                     i++;
-                    fullPath = Path.Combine($"{pathToNewFolderRoot}", $"{folderName}[{i}]");
+                    fullPath = Path.Combine(pathToNewFolderRoot, $"{folderName}[{i}]");
                 }
             }
 
@@ -62,6 +61,7 @@ namespace CoreLib.CORE.Helpers.FileHelpers.Generators
         /// <param name="fileName">Filename</param>
         /// <param name="fileExtension">File extension</param>
         /// <returns>Full path with new filename</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="pathToNewFileRoot"/> is null or empty or whitespace</exception>
         public static string GenerateNewFileName(string pathToNewFileRoot, string fileName, string fileExtension)
         {
             if (pathToNewFileRoot.IsNullOrEmptyOrWhiteSpace())
@@ -69,11 +69,9 @@ namespace CoreLib.CORE.Helpers.FileHelpers.Generators
                 throw new ArgumentNullException(nameof(pathToNewFileRoot));
             }
 
-            if (!Directory.Exists(
-                    $"{pathToNewFileRoot}"))
+            if (!Directory.Exists(pathToNewFileRoot))
             {
-                Directory.CreateDirectory(
-                    $"{pathToNewFileRoot}");
+                Directory.CreateDirectory(pathToNewFileRoot);
             }
 
             var fullPath = Path.Combine(pathToNewFileRoot,

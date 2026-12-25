@@ -123,8 +123,8 @@ namespace CoreLib.STANDALONE.Helpers.Converters
                 {
                     return stringCase switch
                     {
-                        TextCase.Upper => s.ToUpper(),
-                        TextCase.Lower => s.ToLower(),
+                        TextCase.Upper => s.ToUpper(culture),
+                        TextCase.Lower => s.ToLower(culture),
                         TextCase.Title => culture.TextInfo.ToTitleCase(s),
                         _ => value
                     };

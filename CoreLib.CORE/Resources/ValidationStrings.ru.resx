@@ -266,4 +266,7 @@
     <data name="StringLengthError" xml:space="preserve">
       <value>Поле '{0}' должно содержать {1} символов</value>
     </data>
+    <data name="NoDataToProcessError" xml:space="preserve">
+      <value>Нет данных для обработки</value>
+    </data>
 </root>

@@ -1,6 +1,7 @@
 #region
 
 using System;
+using CoreLib.CORE.Helpers.ObjectHelpers;
 
 #endregion
 
@@ -15,7 +16,7 @@ namespace CoreLib.CORE.Helpers.DateTimeHelpers
         /// <returns>День недели</returns>
         public static DayOfWeek GetDayOfWeekByIndex(int index)
         {
-            if (index > 6 || index < 0)
+            if (!index.IsInRange(0, 6))
             {
                 return DayOfWeek.Monday;
             }

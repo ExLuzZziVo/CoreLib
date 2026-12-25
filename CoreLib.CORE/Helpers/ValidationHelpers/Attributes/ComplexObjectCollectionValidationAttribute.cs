@@ -42,10 +42,8 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
                 if (item == null && !AllowNullItems)
                 {
                     validationResults.Add(new ValidationResult(string.Format(
-                        ValidationStrings.ResourceManager.GetString(
-                            "ComplexObjectCollectionValidationError_Index"),
-                        index) + ValidationStrings.ResourceManager.GetString(
-                        "ComplexObjectCollectionValidationError_ContainsNull")));
+                        ValidationStrings.ComplexObjectCollectionValidationError_Index,
+                        index) + ValidationStrings.ComplexObjectCollectionValidationError_ContainsNull));
                 }
                 else
                 {
@@ -62,8 +60,7 @@ namespace CoreLib.CORE.Helpers.ValidationHelpers.Attributes
                     {
                         vr.ErrorMessage =
                             string.Format(
-                                ValidationStrings.ResourceManager.GetString(
-                                    "ComplexObjectCollectionValidationError_Index"),
+                                ValidationStrings.ComplexObjectCollectionValidationError_Index,
                                 index) + vr.ErrorMessage;
                     }
 
